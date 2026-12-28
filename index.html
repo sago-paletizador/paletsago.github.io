@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Paletizador de europalets</title>
-<meta name="claude:search" content="Calculadora de paletizado para cajas y estuches plegados sobre europalets. Se introducen medidas, tipo de estuche, palas, material (GC1, GC2, kraft, microcanal), caja estándar y límites, y calcula el mosaico por capa, las capas, el peso y los palets de un pedido. Muestra el palet en 3D giratorio, el troquel y la planta de cada capa. Pallet loading calculator, palletizer.">
+<meta name="claude:search" content="Calculadora de paletizado para cajas y estuches plegados sobre europalets. Se introducen medidas, tipo de estuche, palas, material (GC1, GC2, kraft, microcanal), caja estándar y límites, o se importa un DXF de SagoCAD, y calcula el mosaico por capa, las capas, el peso y los palets de un pedido. Muestra el palet en 3D giratorio, el troquel y la planta de cada capa. Pallet loading calculator, palletizer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -37,7 +37,7 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 .n{font-size:14px;color:var(--soft)}details{margin:0 0 14px;border-block:1px solid var(--line)}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:1.2em}[open]>summary::before{content:"–"}
 #low{padding:28px max(16px,2vw) 40px;border-top:1px solid var(--line)}
 @media(min-width:600px){#kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:900px){main{grid-template-columns:370px minmax(0,1fr)}#ctl{grid-column:1;grid-row:1/3}#stage{grid-column:2;grid-row:1;padding:24px 32px}#low{grid-column:2;border-top:0;padding-inline:32px}}
+@media(min-width:900px){main{grid-template-columns:370px minmax(0,1fr);grid-template-rows:auto 1fr}#ctl{grid-column:1;grid-row:1/3}#stage{grid-column:2;grid-row:1;padding:24px 32px}#low{grid-column:2;border-top:0;padding-inline:32px}}
 </style>
 <main>
 <section id="stage">
@@ -48,15 +48,20 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 <div id="kpi"></div><p id="why"></p>
 </section>
 <section id="ctl">
+<style>#drop{border:2px dashed var(--line);border-radius:4px;padding:12px;margin-bottom:10px}#drop.on{border-color:var(--hot)}#ctl #drop #sF{display:block;width:100%;height:auto;padding:0;border:0;background:none;margin-top:8px;font-size:15px}#drop input::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;margin-right:10px;border:1px solid var(--line);border-radius:4px;background:var(--in);color:var(--ink);cursor:pointer}#sB{display:grid;gap:8px;margin-top:10px}</style>
+<fieldset><legend>Traer de SagoCAD</legend>
+<div id="drop"><label for="sF">Abre o suelta aquí el DXF guardado en SagoCAD, o el .zip que lo contiene.</label><input type="file" id="sF" accept=".dxf,.zip,.json,.sago"></div>
+<p class="n" id="sM" role="status">En SagoCAD, guarda el dibujo como DXF. <a href="https://claude.ai/artifact/XZ2RK7pMm36Jy8t46qrm3K" target="_blank" rel="noopener" style="color:inherit">Abrir SagoCAD</a></p>
+<div id="sR" hidden style="margin-top:10px"><div class="g" style="grid-template-columns:1fr"><label>Pieza<select id="sP"></select></label></div><p id="sI" style="font-weight:600"></p><div id="sB"></div></div></fieldset>
 <fieldset><legend>Qué paletizas</legend>
 <div class="seg"><label><input type="radio" name="modo" id="mCaja" checked>Cajas</label><label><input type="radio" name="modo" id="mEst">Estuches plegados</label></div>
 <div id="pCaja">
 <div class="g" style="grid-template-columns:1fr"><label>Caja estándar<select id="cC"></select></label></div>
 <div class="g"><label>Largo mm<input type="number" id="cL" min="1" value="330"></label><label>Ancho mm<input type="number" id="cW" min="1" value="250"></label><label>Alto mm<input type="number" id="cH" min="1" value="240"></label></div>
-<div class="g g2"><label>Peso bruto kg<input type="number" id="cP" min="0" step="0.1" value="8.5"></label><label>Unidades por caja<input type="number" id="cU" min="1" value="12"></label><label>Cartón<select id="cM"><option value="s">Sencillo</option><option value="d">Doble</option></select></label></div>
+<div class="g g2"><label>Peso bruto kg<input type="number" id="cP" min="0" step="0.1" value="8.5"></label><label>Unidades por caja<input type="number" id="cU" min="1" value="12"></label><label>Cartón<select id="cM"><option value="s">Sencillo</option><option value="d">Doble</option><option value="x">Otro grosor</option></select></label><label id="lX">Grosor del cartón mm<input type="number" id="cX" min="0" step="0.1" value="4"></label></div>
 <p class="n">Medidas exteriores de la caja cerrada. Esta caja también se usa en Estuches plegados.</p></div>
 <div id="pEst" hidden>
-<div class="g" style="grid-template-columns:1fr"><label>Tipo de estuche<select id="eY"><option value="opu">Lineal, cierres opuestos</option><option value="mis">Lineal, cierres en la misma cara</option><option value="aut">Fondo automático</option><option value="sem">Fondo semiautomático</option><option value="enc">Cierre encolado arriba y abajo</option><option value="faj">Faja o funda, sin palas</option><option value="pla">Plancha troquelada sin pegar</option><option value="propio">Otro: medidas plegadas propias</option></select></label></div>
+<div class="g" style="grid-template-columns:1fr"><label>Tipo de estuche<select id="eY"><option value="opu">Lineal, cierres opuestos</option><option value="mis">Lineal, cierres en la misma cara</option><option value="aut">Fondo automático</option><option value="sem">Fondo semiautomático</option><option value="enc">Cierre encolado arriba y abajo</option><option value="faj">Faja o funda, sin palas</option><option value="pla">Plancha troquelada sin pegar</option><option value="propio">Otro: medidas plegadas propias</option><option value="ppl">Plancha: medidas propias, un espesor</option></select></label></div>
 <div id="pMon"><div class="g"><label>Frente mm<input type="number" id="nA" min="1" value="60"></label><label>Fondo mm<input type="number" id="nB" min="1" value="40"></label><label>Alto mm<input type="number" id="nH" min="1" value="120"></label></div>
 <details open><summary>Palas y solapas</summary><div class="g g2"><label id="lT">Solapa de introducción mm<input type="number" id="nT" min="0"></label><label id="lD">Palas laterales mm<input type="number" id="nD" min="0"></label><label id="lF">Palas del fondo mm<input type="number" id="nF" min="0"></label><label>Solapa de pegado mm<input type="number" id="nP" min="0"></label></div><p class="n" style="margin-bottom:12px">Vacío = valor habitual, en gris. Pon los de tu troquel.</p></details></div>
 <div id="pPro" class="g g2"><label>Largo plegado mm<input type="number" id="eL" min="1" value="230"></label><label>Ancho plegado mm<input type="number" id="eW" min="1" value="100"></label></div>
@@ -118,7 +123,7 @@ const cajOp=CAJ.map(c=>`<option value="${c[0]}">${c[1]}, ${c[3]} × ${c[4]} × $
 $('cC').innerHTML='<option value="">Medidas propias</option>'+cajOp;
 $('bX').innerHTML='<option value="caja">La elegida en Cajas</option><option value="propia">Otra, con medidas interiores</option><optgroup label="Cajas estándar">'+cajOp+'</optgroup>';
 $('eM').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}"${k==='gc2'?' selected':''}>${m.n}</option>`).join('');
-const IDS=[...document.querySelectorAll('#ctl input,#ctl select')].map(e=>e.id).filter(i=>i!=='rn');
+const IDS=[...document.querySelectorAll('#ctl input,#ctl select')].map(e=>e.id).filter(i=>!/^(rn|sF|sP)$/.test(i));
 const get=()=>Object.fromEntries(IDS.map(i=>[i,/radio|checkbox/.test($(i).type)?$(i).checked:$(i).value]));
 const put=(s0,ref)=>{const s={...DEF,...s0};if(s0&&+s0.lV>0&&!('vO'in s0)){s.vO=true;s.vC=Math.ceil(s0.lV/10)}if(s0&&!('bX'in s0)){if(ref)s.bX='propia';else s.bT=''}if(s0&&s0.eL&&!('eY'in s0)){if(+s0.eL===230&&+s0.eW===100&&+s0.eT===90&&+s0.eP===12)s.eT=s.eP='';else s.eY='propio'}for(const i of IDS)if(s&&i in s){const e=$(i);if(/radio|checkbox/.test(e.type))e.checked=!!s[i];else e.value=s[i]}};
 const DEF=get(),v=i=>{const n=parseFloat($(i).value);return Number.isFinite(n)?n:NaN};
@@ -156,7 +161,7 @@ function mosaico(L,W,l,w){
     build(x2-x1,y2-y1,x1,y1,out)}
   return out}
 
-const pared=m=>Math.max(0,v(m==='d'?'kD':'kS')||0);
+const pared=m=>Math.max(0,v(m==='x'?'cX':m==='d'?'kD':'kS')||0);
 function caja(k){const c=CAJ.find(x=>x[0]===k);if(!c)return null;const w=pared(c[2]),x=$('kE').value==='i';return{n:c[1],m:c[2],w,O:x?[c[3]+2*w,c[4]+2*w,c[5]+4*w]:[c[3],c[4],c[5]]}}
 function rellena(){const c=caja($('cC').value);if(c){['cL','cW','cH'].forEach((i,j)=>$(i).value=c.O[j]);$('cM').value=c.m}}
 function embalaje(){const x=$('bX').value;if(x==='propia'){const w=v('bG')||0,D=[v('bL'),v('bW'),v('bH')];return{n:'Medidas propias',m:'s',w,D,O:[D[0]+2*w,D[1]+2*w,D[2]+4*w]}}
@@ -165,7 +170,7 @@ function embalaje(){const x=$('bX').value;if(x==='propia'){const w=v('bG')||0,D=
 
 /* Estuche: tipo + palas + material → formato plegado, grosor y peso */
 function estuche(){
-  const Y=$('eY').value,m=MAT[$('eM').value]||MAT.gc2,A=v('nA'),B=v('nB'),H=v('nH'),pro=Y==='propio',g=v('eG');
+  const Y=$('eY').value,m=MAT[$('eM').value]||MAT.gc2,A=v('nA'),B=v('nB'),H=v('nH'),pl1=Y==='ppl',pro=Y==='propio'||pl1,g=v('eG');
   const o=(id,d)=>{d=Math.round(d);$(id).placeholder=d;const x=v(id);return x>=0?x:d},ti={opu:1,mis:1,aut:1,sem:1,pla:1}[Y],fo={aut:1,sem:1}[Y];
   $('pMon').hidden=pro;$('pPro').hidden=!pro;$('lT').hidden=!ti;$('lD').hidden=Y==='faj';$('lF').hidden=!fo;
   let K=o('eK',m.k||(g>0?g*m.b:0));if(K>0&&K<=5)K*=1000;const rec=o('eS',m.r);
@@ -173,7 +178,7 @@ function estuche(){
   if(!(g>0)||!(K>0))return{e:'Indica el gramaje y el espesor del material.'};
   if(K<30)return{e:'El espesor va en micras (µm): 0,5 mm son 500 µm. Corrígelo o déjalo vacío.'};
   let L,W,ar,mx=3,mn=2,z=null;
-  if(pro){L=v('eL');W=v('eW');if(!(L>0&&W>0))return{e:'Completa el largo y el ancho del estuche plegado.'};ar=2*L*W}
+  if(pro){L=v('eL');W=v('eW');if(!(L>0&&W>0))return{e:'Completa el largo y el ancho del estuche plegado.'};ar=(pl1?1:2)*L*W;if(pl1)mx=mn=1}
   else{if(!(A>0&&B>0&&H>0))return{e:'Completa frente, fondo y alto del estuche.'};
     const gl=o('nP',15),tu=ti?o('nT',15):0,du=Y==='faj'?0:o('nD',Y==='enc'?Math.min(A/2,B):Math.min(A/2,(B+tu)*.7)),pf=fo?o('nF',Y==='aut'?B*.7:B*.75):0,mt=Y==='faj'?0:Y==='enc'?B:B+tu;
     /* cada extremo: [palas A1, B1, A2, B2] */
@@ -209,7 +214,7 @@ function bulto(){
   const X=embalaje(),{D,O}=X;
   if(!D.every(x=>x>0)||!(v('bO')>=0&&v('bO')<100))return{e:'Completa las medidas de la caja de embalaje.'};
   $('bI').textContent=`${X.n}: interior ${D.map(x=>nf(x)).join(' × ')} mm, exterior ${O.map(x=>nf(x)).join(' × ')} mm, pared de ${nf(X.w,1)} mm.`;
-  const ta=Math.round((2*O[0]+2*O[1]+40)*(O[2]+Math.min(O[0],O[1]))*(X.m==='d'?800:450)/1e6);$('bT').placeholder=ta;const tara=v('bT')>=0?v('bT'):ta;
+  const ta=Math.round((2*O[0]+2*O[1]+40)*(O[2]+Math.min(O[0],O[1]))*(X.m==='d'||X.m==='x'&&X.w>=4.5?800:450)/1e6);$('bT').placeholder=ta;const tara=v('bT')>=0?v('bT'):ta;
   const pos=$('bP').value;let m={n:0};
   for(let z=0;z<3;z++){if(pos==='canto'&&z===2||pos==='plano'&&z!==2)continue;const o=[0,1,2].filter(i=>i!==z);
     for(const[p,q]of[[a,b],[b,a]]){const c=Math.floor(D[z]*(1-v('bO')/100)/t+1e-9),r=Math.floor(D[o[0]]/p)*Math.floor(D[o[1]]/q);if(c*r>m.n)m={n:c*r,r,c,z}}}
@@ -251,7 +256,7 @@ function planta(rs,mark){const p=pal,V=Math.max(52,20-Math.min(...rs.map(q=>Math
 const capa=i=>$('rem').value==='1'&&i%2?cur.R:cur.A;
 
 function calc(){
-  $('pCaja').hidden=!$('mCaja').checked;$('pEst').hidden=$('mCaja').checked;$('desB').hidden=true;$('vB').hidden=!$('vO').checked;$('vT').textContent=`Hasta ${$('vC').value} cm por lado`;$('vN').textContent='';$('pInt').hidden=$('bX').value!=='propia';$('bI').textContent='';$('bX').options[0].text=`La elegida en Cajas: ${caja($('cC').value)?.n||[v('cL'),v('cW'),v('cH')].join(' × ')}`;$('pEmb').hidden=!$('fCaja').checked;$('pFaj').hidden=$('fCaja').checked;
+  $('pCaja').hidden=!$('mCaja').checked;$('pEst').hidden=$('mCaja').checked;$('desB').hidden=true;$('lX').hidden=$('cM').value!=='x';$('vB').hidden=!$('vO').checked;$('vT').textContent=`Hasta ${$('vC').value} cm por lado`;$('vN').textContent='';$('pInt').hidden=$('bX').value!=='propia';$('bI').textContent='';$('bX').options[0].text=`La elegida en Cajas: ${caja($('cC').value)?.n||[v('cL'),v('cW'),v('cH')].join(' × ')}`;$('pEmb').hidden=!$('fCaja').checked;$('pFaj').hidden=$('fCaja').checked;
   const est=$('mEst').checked;$('tumL').hidden=est&&$('fFajo').checked;$('qT').textContent=est?'Estuches':'Unidades';
   pal=PAL[+$('pal').value];bu=bulto();$('emb').textContent=bu.txt||'';
   const s=bu.e?bu:soluciones(bu,pal);$('err').hidden=!s.e;$('err').textContent=s.e||'';
@@ -271,7 +276,7 @@ function pinta(){
   $('pl').innerHTML=(alt?[['Capas impares',c.A],['Capas pares',c.R]]:[['Todas las capas',c.A]]).map(x=>`<div><p>${x[0]}</p>${planta(x[1],1)}</div>`).join('');
   $('plN').textContent=`La carga ocupa ${nf(c.fl)} × ${nf(c.fw)} mm, centrada sobre ${nf(pal.L)} × ${nf(pal.W)} mm${c.ox||c.oy?`: ${sob(c)}. La línea discontinua marca el borde del palet`:''}.`+($('rem').value==='1'&&c.sim&&c.caps>1?' Este mosaico es simétrico: al girarlo 180° queda igual y las capas no se traban. Refuerza con film, cantoneras o láminas antideslizantes.':'');
   $('sol').innerHTML=sols.slice(0,12).map((s,i)=>`<button data-i="${i}" aria-pressed="${s===c}">${planta(s.A)}<b>${nf(s.tot)} ${bu.ks}</b>${s.nm}<br>${s.caps} × ${s.pc}, ${s.ox||s.oy?sob(s):nf(s.ocu*100)+' % de superficie'}</button>`).join('');
-  const ee=est?estuche():null;ficha=[`FICHA DE PALETIZADO`,ee&&!ee.e?`Estuche: ${ee.tipo}, ${ee.mat} ${nf(ee.gr)} g/m², plegado ${nf(ee.L)} × ${nf(ee.W)} × ${nf(ee.t,2)} mm`:'',`Palet: ${pal.n} ${pal.L} × ${pal.W} × ${pal.H} mm`,`Bulto: ${bu.k}${bu.nom?' '+bu.nom:''}, ${nf(bu.L)} × ${nf(bu.W)} × ${nf(bu.H)} mm, ${nf(bu.p,2)} kg, ${nf(bu.u)} ${un}`,`Mosaico: ${c.nm}, ${alt?'capas alternas giradas 180°':'apilado en columna'}`,`${bu.ks} por capa: ${c.pc} | Capas: ${c.caps}`+(top<c.pc?` (última con ${top})`:''),`Voladizo: ${sob(c)}`,`Por palet: ${nf(c.tot)} ${bu.ks}, ${nf(u)} ${un}`,`Altura total: ${nf(c.alt)} mm | Peso bruto: ${nf(c.kg+pal.t)} kg`,q>0?`Pedido de ${nf(q)} ${un}: ${pt}`:''].filter(Boolean).join('\n');
+  const ee=est?estuche():null;ficha=[`FICHA DE PALETIZADO`,$('rn').value.trim()?`Referencia: ${$('rn').value.trim()}`:'',ee&&!ee.e?`Estuche: ${ee.tipo}, ${ee.mat} ${nf(ee.gr)} g/m², plegado ${nf(ee.L)} × ${nf(ee.W)} × ${nf(ee.t,2)} mm`:'',`Palet: ${pal.n} ${pal.L} × ${pal.W} × ${pal.H} mm`,`Bulto: ${bu.k}${bu.nom?' '+bu.nom:''}, ${nf(bu.L)} × ${nf(bu.W)} × ${nf(bu.H)} mm, ${nf(bu.p,2)} kg, ${nf(bu.u)} ${un}`,`Mosaico: ${c.nm}, ${alt?'capas alternas giradas 180°':'apilado en columna'}`,`${bu.ks} por capa: ${c.pc} | Capas: ${c.caps}`+(top<c.pc?` (última con ${top})`:''),`Voladizo: ${sob(c)}`,`Por palet: ${nf(c.tot)} ${bu.ks}, ${nf(u)} ${un}`,`Altura total: ${nf(c.alt)} mm | Peso bruto: ${nf(c.kg+pal.t)} kg`,q>0?`Pedido de ${nf(q)} ${un}: ${pt}`:''].filter(Boolean).join('\n');
   const r=$('vis');r.max=c.caps;r.value=Math.min(vis,c.caps);draw()}
 
 const cmT=x=>nf(x/10,1)+' cm',sob=c=>c.ox||c.oy?`sobresale ${cmT(c.ox)} en cada lado corto y ${cmT(c.oy)} en cada lado largo`:'no sobresale';
@@ -301,13 +306,78 @@ function draw(){
     const rs=capa(i);capaB(rs,z,cur.h,colsT,dense?null:'#5a3a18',cur.key+(rs===cur.A?'A':'R'),i===cur.caps-1?cur.tot-i*cur.pc:1e9)}
   $('visT').textContent=`Capas visibles: ${n} de ${cur.caps}`}
 
+/* SagoCAD: lee el DXF, el proyecto incrustado tras EOF (líneas 999 CADCAJAS1) y los contornos */
+const EST_K=['L','A','P','GT','FO','SOL','SEG','SOLC'];
+const MOD={EST:['Estuche',EST_K],B1:['Embalaje B1',['L','A','P','GT','RA']],F427:['FEFCO 0427',['L','A','P'],2],CSC:['Caja con solapas de cierre',['L','A','P'],1],CAM:['Camisera, tapa y fondo',['L','A','P'],2],FMF:['Fondo con marco y faja',['L','A','P'],2],FOR:['Caja forrada, tapa y fondo',['L','A','P'],2],ARO:['Caja forrada con aro',['L','A','P'],2],BFJ:['Bolsa fondo japonés',['L','A','P']],BOL:['Bolsa',['L','A','P']]};
+async function leeZip(u){const d=new DataView(u.buffer,u.byteOffset,u.byteLength);let e=u.length-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error('El .zip no se puede leer.');
+  let p=d.getUint32(e+16,true);for(let n=d.getUint16(e+10,true);n--;){const met=d.getUint16(p+10,true),cs=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),of=d.getUint32(p+42,true),nm=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+    if(/\.(dxf|json|sago)$/i.test(nm)&&!/^__MACOSX/.test(nm)){const st=of+30+d.getUint16(of+26,true)+d.getUint16(of+28,true),b=u.subarray(st,st+cs);
+      return[nm.split('/').pop(),new TextDecoder().decode(met?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer():b)]}
+    p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true)}
+  throw Error('El .zip no contiene ningún DXF.')}
+function leeDxf(t){if(/^\s*\{/.test(t))return{pj:JSON.parse(t),en:[]};
+  const r=t.split(/\r?\n/),q=[];for(let i=0;i+1<r.length;i+=2)q.push([parseInt(r[i],10),r[i+1]]);
+  const b=q.filter(x=>x[0]===999&&x[1].startsWith('CADCAJAS1 ')).map(x=>x[1].slice(10).trim()).join('');let pj=null,av='';
+  if(b)try{pj=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch{av=' No he podido leer los datos del proyecto; uso solo el dibujo.'}
+  if(!q.some(x=>x[0]===2&&x[1].trim()==='ENTITIES'))throw Error('No parece un DXF válido.');
+  const fn=n=>{const l=pj?.layers?.find(l=>l.name===n);if(l)return l.fn;return /HEND|CREAS|FOLD|PLIEG/i.test(n)?'crease':/COTA|DIM|NOTA|TEXT|CONSTR/i.test(n)?'none':'cut'},en=[];let sec='',cur=null,pl=null;
+  const fin=()=>{if(!cur)return;const g=c=>parseFloat(cur.d[c]?.[0]??0),f=fn(cur.d[8]?.[0]?.trim()||'0');let P=null;
+    if(cur.t==='LINE')P=[[g(10),g(20)],[g(11),g(21)]];
+    else if(cur.t==='CIRCLE'||cur.t==='ARC'){const a0=cur.t==='ARC'?g(50):0,a1=cur.t==='ARC'?g(51):360,sw=((a1-a0)%360+360)%360||360;P=[];for(let i=0;i<=24;i++){const a=(a0+sw*i/24)*Math.PI/180;P.push([g(10)+g(40)*Math.cos(a),g(20)+g(40)*Math.sin(a)])}}
+    else if(cur.t==='LWPOLYLINE'){P=(cur.d[10]||[]).map((x,i)=>[parseFloat(x),parseFloat(cur.d[20][i])]);if(g(70)&1)P.push(P[0])}
+    else if(cur.t==='ELLIPSE'){const x=g(11),y=g(21),k=g(40);P=[];for(let i=0;i<=24;i++){const a=i*Math.PI/12;P.push([g(10)+x*Math.cos(a)-y*k*Math.sin(a),g(20)+y*Math.cos(a)+x*k*Math.sin(a)])}}
+    else if(cur.t==='POLYLINE')pl={P:[],f,c:g(70)&1};
+    else if(cur.t==='VERTEX'&&pl)pl.P.push([g(10),g(20)]);
+    else if(cur.t==='SEQEND'&&pl){if(pl.c&&pl.P.length)pl.P.push(pl.P[0]);if(pl.P.length>1&&pl.f!=='none')en.push({P:pl.P,f:pl.f});pl=null}
+    if(P&&P.length>1&&f!=='none')en.push({P,f,a:/ARC|CIR|ELL/.test(cur.t)});cur=null};
+  for(let i=0;i<q.length;i++){const[c,x]=q[i];if(c===0){if(sec==='ENTITIES')fin();const T=x.trim();if(T==='SECTION'){sec=(q[i+1]?.[1]||'').trim();i++}else if(T==='ENDSEC')sec='';else if(sec==='ENTITIES')cur={t:T,d:{}}}else if(cur)(cur.d[c]??=[]).push(x)}
+  return{pj,en,av}}
+function contornos(en){let g=en.map(e=>{const X=e.P.map(p=>p[0]),Y=e.P.map(p=>p[1]);return{b:[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)],e:[e]}}),ch=true;
+  while(ch){ch=false;const o=[];for(const a of g){const h=o.find(k=>a.b[0]<=k.b[2]+.5&&k.b[0]<=a.b[2]+.5&&a.b[1]<=k.b[3]+.5&&k.b[1]<=a.b[3]+.5);if(h){h.b=[Math.min(h.b[0],a.b[0]),Math.min(h.b[1],a.b[1]),Math.max(h.b[2],a.b[2]),Math.max(h.b[3],a.b[3])];h.e=h.e.concat(a.e);ch=true}else o.push(a)}g=o}
+  const u=[];for(const c of g){const w=c.b[2]-c.b[0],h=c.b[3]-c.b[1];if(w<20||h<20)continue;const y=u.find(k=>Math.abs(k.w-w)<.6&&Math.abs(k.h-h)<.6&&k.c.e.length===c.e.length);if(y)y.n++;else u.push({w,h,n:1,c})}return u}
+/* cuerpo de cuatro paneles: hendidos paralelos largos; frente = frente y fondo = fondo */
+function cuatro(c){for(const sw of[0,1]){const m=p=>sw?[p[1],p[0]]:p,B=sw?[c.b[1],c.b[0],c.b[3],c.b[2]]:c.b,V=[];let di=false;
+    for(const e of c.e)if(e.f!=='cut'&&!e.a)for(let i=1;i<e.P.length;i++){const a=m(e.P[i-1]),b=m(e.P[i]),dx=Math.abs(a[0]-b[0]),dy=Math.abs(a[1]-b[1]);if(dx>2&&Math.abs(dx-dy)<dx*.1)di=true;if(dx>.3||dy<1)continue;const k=V.find(z=>Math.abs(z.x-a[0])<.6);if(k){k.y0=Math.min(k.y0,a[1],b[1]);k.y1=Math.max(k.y1,a[1],b[1])}else V.push({x:a[0],y0:Math.min(a[1],b[1]),y1:Math.max(a[1],b[1])})}
+    if(V.length<3)continue;const mx=Math.max(...V.map(z=>z.y1-z.y0)),K=V.filter(z=>z.y1-z.y0>mx*.75).sort((a,b)=>a.x-b.x),x=K.map(z=>z.x),op=x.length===4?[[x[0],x[1],x[2],x[3],B[2],x[0]-B[0]],[B[0],x[0],x[1],x[2],x[3],B[2]-x[3]]]:x.length===3?[[B[0],...x,B[2],0]]:[];
+    for(const o of op){const w=[1,2,3,4].map(i=>o[i]-o[i-1]);if(Math.abs(w[0]-w[2])>4||Math.abs(w[1]-w[3])>4||Math.min(...w)<8)continue;
+      const md=k=>K.map(z=>z[k]).sort((a,b)=>a-b)[K.length>>1],y0=md('y0'),y1=md('y1');let t=B[3]-y1,f=y0-B[1];if(f>t+1)[t,f]=[f,t];return{L:Math.max(w[0],w[1]),A:Math.min(w[0],w[1]),P:y1-y0,GT:o[5],t,f,di}}}return null}
+let SG=[];
+function piezas(d,nom){const o=[],pj=d.pj||{},mats=pj.materials||[],cs=contornos(d.en),us=new Set(),ms=[];
+  for(const r of pj.log||[]){if(r.cmd==='MODELO')ms.push([String(r.toks[0]).toUpperCase(),r.toks[1],r.toks.slice(2)]);else if(r.cmd==='MODELOEDIT'){const i=+String(r.toks[0]).replace(/\D/g,'')-1,k=ms.length===1?0:i;if(ms[k])ms[k]=[ms[k][0],r.toks[1],r.toks.slice(2)]}}
+  for(const[k,mt,tk]of ms){const M=MOD[k];if(!M)continue;const q={};M[1].forEach((n,i)=>q[n]=parseFloat(String(tk[i]).replace(',','.')));if(!(q.L>0&&q.A>0&&q.P>0))continue;const m=mats.find(x=>x.id===String(mt).split('+')[0]);
+    const z={k,n:M[0],...q,m,cj:!/^BO|^BF/.test(k)};
+    const wd=k==='EST'||k==='B1'?q.GT+2*q.L+2*q.A:0,j=wd?cs.findIndex(c=>Math.abs(c.w-wd)<4||Math.abs(c.h-wd)<4):-1;if(j>=0){us.add(j);const c=cs[j];z.h=Math.abs(c.w-wd)<4?c.h:c.w}
+    if(k==='EST'){z.y={0:'mis',3:'opu',1:'sem',2:'aut'}[q.FO]||'mis';z.tu=q.SOLC>=0?q.SOLC:20;if(z.h&&/sem|aut/.test(z.y))z.pf=Math.round(z.h-q.P-q.A-z.tu)}
+    else if(!M[2]||k==='B1')z.ap=1;
+    o.push(z)}
+  cs.forEach((c,i)=>{if(us.has(i))return;const t=ms.some(m=>!/^(EST|B1)$/.test(m[0]))?null:cuatro(c.c),z={n:'Contorno'+(c.n>1?` (${c.n} iguales)`:''),w:c.w,h:c.h,pla:1};
+    if(t){Object.assign(z,{L:t.L,A:t.A,P:t.P,GT:t.GT,cj:1});if(Math.abs(t.t-t.A/2)<8&&Math.abs(t.f-t.A/2)<8){z.n='Caja de solapas'+(c.n>1?` (${c.n} iguales)`:'')}
+      else{z.n='Estuche detectado'+(c.n>1?` (${c.n} iguales)`:'');z.dt=1;if(t.t<4)z.y='faj';else if(t.di)z.y='aut';else if(t.f<4||t.t-t.f>4)z.y='sem';else z.y=Math.abs(t.t-t.A)<4?'enc':'opu';z.tu=Math.max(0,Math.round(t.t-t.A));if(/sem|aut/.test(z.y))z.pf=Math.round(t.f)}}
+    o.push(z)});
+  const F=pj.ficha||{},n=x=>parseFloat(String(x||'').replace(',','.'));if(n(F.largo)>0&&n(F.ancho)>0&&n(F.profundidad)>0&&!ms.length)o.push({n:'Medidas de la ficha',L:n(F.largo),A:n(F.ancho),P:n(F.profundidad),cj:1});
+  o.nom=(F.nombre||[F.cliente,F.articulo].filter(Boolean).join(' ')||nom).replace(/\.(dxf|sago|json|zip)$/i,'').slice(0,60);return o}
+const R1=x=>Math.round(x*10)/10;
+function muestra(){const z=SG[+$('sP').value];if(!z)return;$('sI').textContent=[z.L?`${nf(z.L,1)} × ${nf(z.A,1)} × ${nf(z.P,1)} mm`:'',z.w?`desarrollo ${nf(z.w,1)} × ${nf(z.h,1)} mm`:'',z.m?`${z.m.name}, ${nf(z.m.t,2)} mm`:'sin cartón asignado'].filter(Boolean).join(' · ')+(z.dt?`. Tipo detectado: ${[...$('eY').options].find(x=>x.value===z.y).text}. Compruébalo.`:'.');
+  $('sB').replaceChildren(...[[z.y,'Usar como estuche plegado',aEst],[z.cj&&!z.y,'Usar como caja montada',aCaja],[z.pla,'Usar como plancha sin montar',aPla]].filter(x=>x[0]).map(x=>{const b=document.createElement('button');b.textContent=x[1];b.onclick=()=>{const av=x[2](z);if(SG.nom)$('rn').value=SG.nom;selK=null;calc();keep();$('sM').textContent=av};return b}))}
+function pmat(m){if(!m){$('eK').value=''}if(!m)return' El dibujo no indica el cartón: elige el material.';const t=m.t*1000,g=/(\d{3})\s*g/i.exec(m.name||''),fol=/cartoncillo|folding/i.test(m.fam+m.name+m.id),k=fol?(/^(gc1|gc2|gz|gkv|sub|gd2|gt2)$/.test($('eM').value)?$('eM').value:'gc2'):m.id==='canalE'?'me':m.id==='micro'?'mf':m.fam==='Paño'?'est':'otro',M=MAT[k];
+  $('eM').value=k;$('eK').value=Math.round(t);$('eS').value='';$('eG').value=g?g[1]:M.k?M.d:Math.round(t/M.b/10)*10;return fol?` Espesor de SagoCAD: ${nf(t)} µm. Confirma el tipo (${M.n}) y el gramaje.`:` Espesor de SagoCAD: ${nf(t)} µm. Confirma el gramaje.`}
+function aEst(z){$('mEst').checked=true;$('eY').value=z.y;$('nA').value=R1(z.L);$('nB').value=R1(z.A);$('nH').value=R1(z.P);$('nT').value=z.y==='faj'?'':z.tu;$('nD').value='';$('nF').value=z.pf>0?z.pf:'';$('nP').value=z.GT>0?R1(z.GT):'';for(const i of['eT','eP','bN'])$(i).value='';return'Estuche cargado en Estuches plegados.'+pmat(z.m)}
+function aPla(z){$('mEst').checked=true;$('eY').value='ppl';$('eL').value=R1(Math.max(z.w,z.h));$('eW').value=R1(Math.min(z.w,z.h));for(const i of['eT','eP','bN'])$(i).value='';return'Plancha cargada. El peso cuenta el rectángulo completo, así que es un máximo.'+pmat(z.m)}
+function aCaja(z){const t=z.m?.t||0,ap=z.k==='B1'||!z.k;$('mCaja').checked=true;$('cC').value='';const O=ap?[z.L+t,z.A+t,z.P+4*t]:[z.L+2*t,z.A+2*t,z.P+2*t];['cL','cW','cH'].forEach((i,j)=>$(i).value=Math.ceil(O[j]-.01));if(t){$('cM').value='x';$('cX').value=t}
+  return`Caja cargada en Cajas. ${t?`He sumado el cartón de ${nf(t,1)} mm para estimar el exterior: compruébalo con una caja montada.`:'No consta el grosor: he puesto las medidas del dibujo sin sumar cartón.'} Falta el peso y las unidades.`}
+async function abre(f){try{$('sR').hidden=true;$('sM').textContent='Leyendo…';const u=new Uint8Array(await f.arrayBuffer());let nm=f.name,t;if(u[0]===0x50&&u[1]===0x4b)[nm,t]=await leeZip(u);else t=new TextDecoder().decode(u);
+    const d=leeDxf(t);if(d.en.length>6000)throw Error('El dibujo es demasiado grande. Guarda solo la pieza que quieras paletizar.');SG=piezas(d,nm);if(!SG.length)throw Error('No encuentro ninguna caja ni contorno en ese archivo.');
+    $('sP').replaceChildren(...SG.map((z,i)=>new Option(z.n+(z.L?` ${nf(z.L)} × ${nf(z.A)} × ${nf(z.P)}`:` ${nf(z.w)} × ${nf(z.h)}`),i)));$('sR').hidden=false;$('sM').textContent=`${SG.nom}: ${SG.length} ${SG.length===1?'pieza encontrada':'piezas encontradas'}.${d.av||''}`;muestra()}catch(e){$('sM').textContent=e instanceof SyntaxError?'El archivo no tiene un formato que pueda leer.':e.message}}
+$('sF').onchange=e=>{if(e.target.files[0])abre(e.target.files[0]);e.target.value=''};$('sP').onchange=muestra;
+$('drop').ondragover=e=>{e.preventDefault();$('drop').className='on'};$('drop').ondragleave=()=>$('drop').className='';$('drop').ondrop=e=>{e.preventDefault();$('drop').className='';if(e.dataTransfer.files[0])abre(e.dataTransfer.files[0])};
+
 /* Referencias */
 let refs=store.get('paletizador.refs',[]);if(!Array.isArray(refs))refs=[];
 const pRefs=()=>{$('refs').replaceChildren(...refs.map((r,i)=>{const d=document.createElement('div'),a=document.createElement('button'),b=document.createElement('button');d.className='rf';a.textContent=r.n;b.textContent='Borrar';b.setAttribute('aria-label','Borrar '+r.n);a.onclick=()=>{put(r.s,1);selK=r.k||null;$('rn').value=r.n;calc();keep()};b.onclick=()=>{refs.splice(i,1);store.set('paletizador.refs',refs);pRefs()};d.append(a,b);return d}))};
 const est=()=>({s:get(),k:selK}),keep=()=>store.set('paletizador.estado',est());
 $('rs').onclick=()=>{const n=$('rn').value.trim();if(!n){$('rmsg').textContent='Escribe un nombre para guardarla.';$('rn').focus();return}
   const o={n,...est()},i=refs.findIndex(r=>r.n===n);i<0?refs.push(o):refs[i]=o;$('rmsg').textContent=store.set('paletizador.refs',refs)?`Guardada «${n}» en este navegador.`:'Este navegador no permite guardar; se perderá al cerrar.';pRefs()};
-let tm;$('ctl').addEventListener('input',e=>{if(e.target.id==='rn')return;if(/^(cC|kE|kS|kD)$/.test(e.target.id))rellena();if(/^(cL|cW|cH|cM)$/.test(e.target.id))$('cC').value='';if(e.target.id==='eM'){$('eG').value=MAT[$('eM').value].d;$('eK').value=$('eS').value=''}clearTimeout(tm);tm=setTimeout(()=>{calc();keep()},130)});
+let tm;$('ctl').addEventListener('input',e=>{if(/^(rn|sF|sP)$/.test(e.target.id))return;if(/^(cC|kE|kS|kD)$/.test(e.target.id))rellena();if(/^(cL|cW|cH|cM)$/.test(e.target.id))$('cC').value='';if(e.target.id==='eM'){$('eG').value=MAT[$('eM').value].d;$('eK').value=$('eS').value=''}clearTimeout(tm);tm=setTimeout(()=>{calc();keep()},130)});
 $('sol').onclick=e=>{const b=e.target.closest('button');if(b){cur=sols[+b.dataset.i];selK=cur.key;vis=1e9;pinta();keep();$('sol').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}};
 $('reset').onclick=()=>{put(DEF);selK=null;calc();keep()};
 $('vis').oninput=e=>{vis=+e.target.value;draw()};
