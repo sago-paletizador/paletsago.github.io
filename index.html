@@ -50,9 +50,9 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 <div class="bar" style="margin-top:14px"><button id="pdf" style="background:var(--hot);color:#1d0b02;border:0">Descargar hoja en PDF</button><span id="pdfM" role="status"></span></div>
 </section>
 <section id="ctl">
-<style>#drop{border:2px dashed var(--line);border-radius:4px;padding:12px;margin-bottom:10px}#drop.on{border-color:var(--hot)}#ctl #drop #sF{display:block;width:100%;height:auto;padding:0;border:0;background:none;margin-top:8px;font-size:15px}#drop input::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;margin-right:10px;border:1px solid var(--line);border-radius:4px;background:var(--in);color:var(--ink);cursor:pointer}#sB{display:grid;gap:8px;margin-top:10px}</style>
+<style>#drop{border:2px dashed var(--line);border-radius:4px;padding:12px;margin-bottom:10px}#drop.on{border-color:var(--hot)}#ctl #drop #sF{display:block;width:100%;height:auto;padding:0;border:0;background:none;margin-top:8px;font-size:15px}#drop input::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;margin-right:10px;border:1px solid var(--line);border-radius:4px;background:var(--in);color:var(--ink);cursor:pointer}#sB{display:grid;gap:8px;margin-top:10px}#sB [aria-pressed=true]{background:var(--field);color:#fff}#sM{font-size:15px;color:var(--ink)}</style>
 <details id="dS"><summary>Traer un dibujo de SagoCAD</summary>
-<div id="drop"><label for="sF">Abre o suelta aquí el DXF guardado en SagoCAD, o el .zip que lo contiene.</label><input type="file" id="sF" accept=".dxf,.zip,.json,.sago"></div>
+<div id="drop"><label for="sF">Abre o suelta aquí el DXF guardado en SagoCAD, o el .zip que lo contiene.</label><input type="file" id="sF"></div>
 <p class="n" id="sM" role="status">En SagoCAD, guarda el dibujo como DXF. <a href="https://claude.ai/artifact/XZ2RK7pMm36Jy8t46qrm3K" target="_blank" rel="noopener" style="color:inherit">Abrir SagoCAD</a></p>
 <div id="sR" hidden style="margin-top:10px"><div class="g" style="grid-template-columns:1fr"><label>Pieza<select id="sP"></select></label></div><p id="sI" style="font-weight:600"></p><div id="sB"></div></div></details>
 <label class="ck" style="font-weight:600"><input type="checkbox" id="adv">Herramientas avanzadas</label><p class="n" id="advN" style="margin-bottom:18px"></p>
@@ -438,32 +438,58 @@ async function leeZip(u){const d=new DataView(u.buffer,u.byteOffset,u.byteLength
       return[nm.split('/').pop(),new TextDecoder().decode(met?await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer():b)]}
     p+=46+nl+d.getUint16(p+30,true)+d.getUint16(p+32,true)}
   throw Error('El .zip no contiene ningún DXF.')}
-function leeDxf(t){if(/^\s*\{/.test(t))return{pj:JSON.parse(t),en:[]};
-  const r=t.split(/\r?\n/),q=[];for(let i=0;i+1<r.length;i+=2)q.push([parseInt(r[i],10),r[i+1]]);
-  const b=q.filter(x=>x[0]===999&&x[1].startsWith('CADCAJAS1 ')).map(x=>x[1].slice(10).trim()).join('');let pj=null,av='';
+const seguro=n=>String(n).replace(/[^A-Za-z0-9_$\-]/g,'_').slice(0,31);
+function leeDxf(t){if(/^\s*\{/.test(t)){const j=JSON.parse(t);return{pj:j.json||j.project||j,en:[],tot:0}}
+  const r=t.split(/\r\n|\n|\r/),q=[];for(let i=0;i+1<r.length;){const c=r[i].trim();if(!/^-?\d+$/.test(c)){i++;continue}q.push([+c,r[i+1]]);i+=2}
+  const b=q.filter(x=>x[0]===999&&x[1].trim().startsWith('CADCAJAS1 ')).map(x=>x[1].trim().slice(10)).join('').replace(/[^A-Za-z0-9+/=]/g,'');let pj=null,av='';
   if(b)try{pj=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b),c=>c.charCodeAt(0))))}catch{av=' No he podido leer los datos del proyecto; uso solo el dibujo.'}
-  if(!q.some(x=>x[0]===2&&x[1].trim()==='ENTITIES'))throw Error('No parece un DXF válido.');
-  const fn=n=>{const l=pj?.layers?.find(l=>l.name===n);if(l)return l.fn;return /HEND|CREAS|FOLD|PLIEG/i.test(n)?'crease':/COTA|DIM|NOTA|TEXT|CONSTR/i.test(n)?'none':'cut'},en=[];let sec='',cur=null,pl=null;
-  const fin=()=>{if(!cur)return;const g=c=>parseFloat(cur.d[c]?.[0]??0),f=fn(cur.d[8]?.[0]?.trim()||'0');let P=null;
-    if(cur.t==='LINE')P=[[g(10),g(20)],[g(11),g(21)]];
-    else if(cur.t==='CIRCLE'||cur.t==='ARC'){const a0=cur.t==='ARC'?g(50):0,a1=cur.t==='ARC'?g(51):360,sw=((a1-a0)%360+360)%360||360;P=[];for(let i=0;i<=24;i++){const a=(a0+sw*i/24)*Math.PI/180;P.push([g(10)+g(40)*Math.cos(a),g(20)+g(40)*Math.sin(a)])}}
-    else if(cur.t==='LWPOLYLINE'){P=(cur.d[10]||[]).map((x,i)=>[parseFloat(x),parseFloat(cur.d[20][i])]);if(g(70)&1)P.push(P[0])}
-    else if(cur.t==='ELLIPSE'){const x=g(11),y=g(21),k=g(40);P=[];for(let i=0;i<=24;i++){const a=i*Math.PI/12;P.push([g(10)+x*Math.cos(a)-y*k*Math.sin(a),g(20)+y*Math.cos(a)+x*k*Math.sin(a)])}}
-    else if(cur.t==='POLYLINE')pl={P:[],f,c:g(70)&1};
-    else if(cur.t==='VERTEX'&&pl)pl.P.push([g(10),g(20)]);
-    else if(cur.t==='SEQEND'&&pl){if(pl.c&&pl.P.length)pl.P.push(pl.P[0]);if(pl.P.length>1&&pl.f!=='none')en.push({P:pl.P,f:pl.f});pl=null}
-    if(P&&P.length>1&&f!=='none')en.push({P,f,a:/ARC|CIR|ELL/.test(cur.t)});cur=null};
-  for(let i=0;i<q.length;i++){const[c,x]=q[i];if(c===0){if(sec==='ENTITIES')fin();const T=x.trim();if(T==='SECTION'){sec=(q[i+1]?.[1]||'').trim();i++}else if(T==='ENDSEC')sec='';else if(sec==='ENTITIES')cur={t:T,d:{}}}else if(cur)(cur.d[c]??=[]).push(x)}
-  return{pj,en,av}}
-function contornos(en){let g=en.map(e=>{const X=e.P.map(p=>p[0]),Y=e.P.map(p=>p[1]);return{b:[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)],e:[e]}}),ch=true;
-  while(ch){ch=false;const o=[];for(const a of g){const h=o.find(k=>a.b[0]<=k.b[2]+.5&&k.b[0]<=a.b[2]+.5&&a.b[1]<=k.b[3]+.5&&k.b[1]<=a.b[3]+.5);if(h){h.b=[Math.min(h.b[0],a.b[0]),Math.min(h.b[1],a.b[1]),Math.max(h.b[2],a.b[2]),Math.max(h.b[3],a.b[3])];h.e=h.e.concat(a.e);ch=true}else o.push(a)}g=o}
-  const u=[];for(const c of g){const w=c.b[2]-c.b[0],h=c.b[3]-c.b[1];if(w<20||h<20)continue;const y=u.find(k=>Math.abs(k.w-w)<.6&&Math.abs(k.h-h)<.6&&k.c.e.length===c.e.length);if(y)y.n++;else u.push({w,h,n:1,c})}return u}
+  if(!q.some(x=>x[0]===2&&x[1].trim().toUpperCase()==='ENTITIES'))throw Error('No parece un DXF válido: no contiene dibujo.');
+  /* registros por sección; los bloques se guardan aparte para resolver los INSERT */
+  const ent=[],blo={},cap={};let sec='',tb='',cur=null,bl=null,uni=0;
+  for(let i=0;i<q.length;i++){const[c,x]=q[i],T=x.trim();
+    if(c===0){const U=T.toUpperCase();cur=null;if(U==='SECTION'){sec=(q[i+1]?.[1]||'').trim().toUpperCase();i++}else if(U==='ENDSEC')sec='';else if(U==='EOF')break;
+      else if(sec==='TABLES'){if(U==='LAYER')cur=tb={t:U,d:{}}}
+      else if(sec==='BLOCKS'){if(U==='BLOCK'){bl={t:U,d:{},e:[]};cur=bl}else if(U==='ENDBLK'){if(bl)blo[(bl.d[2]?.[0]||'').trim().toUpperCase()]=bl;bl=null}else if(bl){cur={t:U,d:{}};bl.e.push(cur)}}
+      else if(sec==='ENTITIES'){cur={t:U,d:{}};ent.push(cur)}}
+    else if(cur){(cur.d[c]??=[]).push(x);if(cur.t==='LAYER'&&c===2)cap[T]=cur}
+    else if(sec==='HEADER'&&c===9&&T==='$INSUNITS')uni=parseInt(q[i+1]?.[1])||0}
+  const tipo=n=>/COTA|DIM|NOTA|TEXT|CONSTR|CAJET|FORMATO|MARCO|ANNOT|DEFPOINT|PLIEGO/i.test(n)?'none':/HEND|HEN\b|CREAS|FOLD|PLIEGU|PLEGA|SCORE|RAY/i.test(n)?'crease':/CORT|CUT|TROQ|KNIFE|CUCH/i.test(n)?'cut':'',
+    fn=(n,lt)=>{const l=pj?.layers?.find(l=>l.name===n||seguro(l.name)===n);if(l&&l.fn&&l.fn!=='none')return l.fn;const k=tipo(n);if(k)return k;const z=(lt&&!/BYLAYER/i.test(lt)?lt:cap[n]?.d[6]?.[0])||'';return/DASH|HIDD|TRAZ|OCUL/i.test(z)?'crease':'u'},en=[];
+  const pasa=(L,M,ly0,n)=>{let pl=null;for(const e of L){const g=(c,k=0)=>{const z=parseFloat(e.d[c]?.[k]);return isNaN(z)?0:z},ly=(e.d[8]?.[0]||'0').trim(),ly1=ly==='0'&&ly0?ly0:ly,f=fn(ly1,e.d[6]?.[0]);let P=null,a=false;const T=e.t;
+    if(T==='LINE')P=[[g(10),g(20)],[g(11),g(21)]];
+    else if(T==='CIRCLE'||T==='ARC'){a=true;const a0=T==='ARC'?g(50):0,a1=T==='ARC'?g(51):360,sw=((a1-a0)%360+360)%360||360,mi=g(230)<0?-1:1;P=[];for(let i=0;i<=24;i++){const w=(a0+sw*i/24)*Math.PI/180;P.push([mi*(g(10)+g(40)*Math.cos(w)),g(20)+g(40)*Math.sin(w)])}}
+    else if(T==='LWPOLYLINE'||T==='SPLINE'){a=T==='SPLINE';const c=T==='SPLINE'&&e.d[11]?.length>1?11:10;P=(e.d[c]||[]).map((_,i)=>[g(c,i),g(c+10,i)]);if(g(70)&1&&P.length)P.push(P[0])}
+    else if(T==='ELLIPSE'){a=true;const x=g(11),y=g(21),k=g(40),t0=g(41),t1=e.d[42]?g(42):2*Math.PI;P=[];for(let i=0;i<=24;i++){const w=t0+(t1-t0)*i/24;P.push([g(10)+x*Math.cos(w)-y*k*Math.sin(w),g(20)+y*Math.cos(w)+x*k*Math.sin(w)])}}
+    else if(T==='POLYLINE'){pl={P:[],f,c:g(70)&1}}
+    else if(T==='VERTEX'){if(pl&&!(g(70)&16))pl.P.push([g(10),g(20)])}
+    else if(T==='SEQEND'){if(pl){P=pl.P;if(pl.c&&P.length)P.push(P[0]);if(P.length>1&&pl.f!=='none')en.push({P:P.map(M),f:pl.f});pl=null;P=null}}
+    else if(T==='INSERT'&&n<6){const B=blo[(e.d[2]?.[0]||'').trim().toUpperCase()];if(B){const bx=parseFloat(B.d[10]?.[0])||0,by=parseFloat(B.d[20]?.[0])||0,sx=e.d[41]?g(41):1,sy=e.d[42]?g(42):1,w=g(50)*Math.PI/180,co=Math.cos(w),si=Math.sin(w),X=g(10),Y=g(20);pasa(B.e,p=>{const x=(p[0]-bx)*sx,y=(p[1]-by)*sy;return M([X+x*co-y*si,Y+x*si+y*co])},ly1,n+1)}}
+    if(P&&P.length>1&&f!=='none')en.push({P:P.map(M),f,a})}};
+  pasa(ent,p=>p,'',0);
+  /* unidades: solo si el dibujo es claramente demasiado pequeño para estar en mm */
+  const k={1:25.4,5:10,6:1000}[uni];if(k&&en.length){let m=[1e9,1e9,-1e9,-1e9];for(const e of en)for(const p of e.P)m=[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])];if(Math.max(m[2]-m[0],m[3]-m[1])<80){for(const e of en)e.P=e.P.map(p=>[p[0]*k,p[1]*k]);av+=' He convertido las unidades a mm.'}}
+  return{pj,en,av,tot:ent.length,capas:Object.keys(cap)}}
+function grupos(en){let g=en.map(e=>{let b=[1e9,1e9,-1e9,-1e9];for(const p of e.P)b=[Math.min(b[0],p[0]),Math.min(b[1],p[1]),Math.max(b[2],p[0]),Math.max(b[3],p[1])];return{b,e:[e]}}),ch=true;
+  while(ch){ch=false;g.sort((a,b)=>a.b[0]-b.b[0]);const o=[];let ac=[];for(const a of g){ac=ac.filter(k=>k.b[2]+.5>=a.b[0]);const h=ac.find(k=>a.b[1]<=k.b[3]+.5&&k.b[1]<=a.b[3]+.5);if(h){h.b=[Math.min(h.b[0],a.b[0]),Math.min(h.b[1],a.b[1]),Math.max(h.b[2],a.b[2]),Math.max(h.b[3],a.b[3])];for(const e of a.e)h.e.push(e);ch=true}else{o.push(a);ac.push(a)}}g=o}return g}
+/* quita marcos (rectángulos o cuatro líneas que coinciden con el borde y no tocan nada) y separa las piezas de dentro */
+function sinMarco(c,n=0){const B=c.b,T=.6,bo=(p,q)=>[0,1].some(i=>Math.abs(p[i]-q[i])<T&&(Math.abs(p[i]-B[i])<T||Math.abs(p[i]-B[i+2])<T)),en=e=>!e.a&&e.P.every((p,i)=>!i||bo(e.P[i-1],p));
+  const M=c.e.filter(en),I=c.e.filter(e=>!en(e));if(n>2||!M.length||!I.length||M.reduce((a,e)=>a+e.P.reduce((s,p,i)=>i?s+Math.hypot(p[0]-e.P[i-1][0],p[1]-e.P[i-1][1]):0,0),0)<1.9*(B[2]-B[0]+B[3]-B[1]))return[c];
+  const g=grupos(I);if(!g.every(k=>k.b[0]>B[0]+T&&k.b[1]>B[1]+T&&k.b[2]<B[2]-T&&k.b[3]<B[3]-T))return[c];return g.flatMap(k=>sinMarco(k,n+1))}
+function contornos(en){const u=[];for(const c of grupos(en).flatMap(k=>sinMarco(k))){const w=c.b[2]-c.b[0],h=c.b[3]-c.b[1];if(w<20||h<20)continue;const y=u.find(k=>(Math.abs(k.w-w)<.6&&Math.abs(k.h-h)<.6||Math.abs(k.w-h)<.6&&Math.abs(k.h-w)<.6)&&k.c.e.length===c.e.length);if(y)y.n++;else u.push({w,h,n:1,c})}return u.sort((a,b)=>b.w*b.h-a.w*a.h)}
 /* cuerpo de cuatro paneles: hendidos paralelos largos; frente = frente y fondo = fondo */
-function cuatro(c){for(const sw of[0,1]){const m=p=>sw?[p[1],p[0]]:p,B=sw?[c.b[1],c.b[0],c.b[3],c.b[2]]:c.b,V=[];let di=false;
-    for(const e of c.e)if(e.f!=='cut'&&!e.a)for(let i=1;i<e.P.length;i++){const a=m(e.P[i-1]),b=m(e.P[i]),dx=Math.abs(a[0]-b[0]),dy=Math.abs(a[1]-b[1]);if(dx>2&&Math.abs(dx-dy)<dx*.1)di=true;if(dx>.3||dy<1)continue;const k=V.find(z=>Math.abs(z.x-a[0])<.6);if(k){k.y0=Math.min(k.y0,a[1],b[1]);k.y1=Math.max(k.y1,a[1],b[1])}else V.push({x:a[0],y0:Math.min(a[1],b[1]),y1:Math.max(a[1],b[1])})}
-    if(V.length<3)continue;const mx=Math.max(...V.map(z=>z.y1-z.y0)),K=V.filter(z=>z.y1-z.y0>mx*.75).sort((a,b)=>a.x-b.x),x=K.map(z=>z.x),op=x.length===4?[[x[0],x[1],x[2],x[3],B[2],x[0]-B[0]],[B[0],x[0],x[1],x[2],x[3],B[2]-x[3]]]:x.length===3?[[B[0],...x,B[2],0]]:[];
-    for(const o of op){const w=[1,2,3,4].map(i=>o[i]-o[i-1]);if(Math.abs(w[0]-w[2])>4||Math.abs(w[1]-w[3])>4||Math.min(...w)<8)continue;
-      const md=k=>K.map(z=>z[k]).sort((a,b)=>a-b)[K.length>>1],y0=md('y0'),y1=md('y1');let t=B[3]-y1,f=y0-B[1];if(f>t+1)[t,f]=[f,t];return{L:Math.max(w[0],w[1]),A:Math.min(w[0],w[1]),P:y1-y0,GT:o[5],t,f,di}}}return null}
+function cuatro(c){const hc=c.e.some(e=>e.f==='crease'||e.f==='cutcrease');return hc&&cuerpo(c,e=>e.f!=='cut'&&e.f!=='u')||cuerpo(c,()=>true,1)}
+const enter=x=>Math.abs(x-Math.round(x))<=.3?Math.round(x):x;
+function cuerpo(c,vale,todo){let mejor=null;for(const sw of[0,1]){const m=p=>sw?[p[1],p[0]]:p,B=sw?[c.b[1],c.b[0],c.b[3],c.b[2]]:c.b,V=[];let di=false;
+    for(const e of c.e)if(vale(e)&&!e.a)for(let i=1;i<e.P.length;i++){const a=m(e.P[i-1]),b=m(e.P[i]),dx=Math.abs(a[0]-b[0]),dy=Math.abs(a[1]-b[1]);if(e.f==='crease'&&dx>2&&Math.abs(dx-dy)<dx*.1)di=true;if(dx>.3||dy<1)continue;const k=V.find(z=>Math.abs(z.x-a[0])<.6),y0=Math.min(a[1],b[1]),y1=Math.max(a[1],b[1]);if(k){k.y0=Math.min(k.y0,y0);k.y1=Math.max(k.y1,y1);k.l+=dy}else V.push({x:a[0],y0,y1,l:dy})}
+    /* sin capas de hendido, el alto del cuerpo lo dan las líneas horizontales que cruzan casi todo el ancho */
+    const nv=[];if(todo){const hs=[];for(const e of c.e)if(!e.a)for(let i=1;i<e.P.length;i++){const a=m(e.P[i-1]),b=m(e.P[i]),d=Math.abs(a[0]-b[0]);if(Math.abs(a[1]-b[1])<.3&&d>4&&a[1]>B[1]+4&&a[1]<B[3]-4)hs.push([a[1],d])}hs.sort((a,b)=>a[0]-b[0]);for(const[y,d]of hs){const k=nv[nv.length-1];if(k&&y-k.y<3.5)k.l+=d;else nv.push({y,l:d})}}
+    const ni=nv.filter(k=>k.l>(B[2]-B[0])*.6);
+    const N=V.filter(z=>z.l>(z.y1-z.y0)*.4);if(N.length<3)continue;const mx=N.map(z=>z.y1-z.y0).sort((a,b)=>b-a)[2],K=N.filter(z=>z.y1-z.y0>mx*.7&&z.y1-z.y0<mx*1.6);if(K.length<3)continue;
+    let X=K.map(z=>z.x);for(const e of[B[0],B[2]])if(!X.some(x=>Math.abs(x-e)<1))X.push(e);X.sort((a,b)=>a-b);if(X.length>16)continue;const tol=w=>Math.max(4,w*.035);
+    const n=X.length;for(let a=0;a<n;a++)for(let b=a+1;b<n;b++)for(let d=b+1;d<n;d++)for(let e=d+1;e<n;e++){const w1=X[b]-X[a],w2=X[d]-X[b],w3=X[e]-X[d];if(w1<8||w2<8||Math.abs(w1-w3)>tol(w1))continue;for(let f=e+1;f<n;f++){const w4=X[f]-X[e];if(Math.abs(w2-w4)>tol(w2))continue;
+      const S=[X[a],X[b],X[d],X[e],X[f]],to=S[4]-S[0];if(to<(B[2]-B[0])*.72)continue;const so=X.filter(x=>x>S[0]&&x<S[4]&&!S.some(q=>Math.abs(q-x)<4)).length,pu=to/(B[2]-B[0])-so*.3-(Math.abs(w1-w3)+Math.abs(w2-w4))/to;if(mejor&&mejor.pu>=pu)continue;
+      const U=K.filter(z=>S.slice(1,4).some(x=>Math.abs(x-z.x)<.01)),md=k=>U.map(z=>z[k]).sort((p,q)=>p-q)[U.length>>1];if(!U.length)continue;let y0=md('y0'),y1=md('y1');if(ni.length>1){y0=ni[0].y;y1=ni[ni.length-1].y}let t=B[3]-y1,fo=y0-B[1];if(y1-y0<8)continue;if(fo>t+1)[t,fo]=[fo,t];
+      mejor={pu,L:enter(Math.max(w1,w2)),A:enter(Math.min(w1,w2)),P:enter(y1-y0),GT:Math.max(S[0]-B[0],B[2]-S[4]),t,f:fo,di}}}}return mejor}
 let SG=[];
 function piezas(d,nom){const o=[],pj=d.pj||{},mats=pj.materials||[],cs=contornos(d.en),us=new Set(),ms=[];
   for(const r of pj.log||[]){if(r.cmd==='MODELO')ms.push([String(r.toks[0]).toUpperCase(),r.toks[1],r.toks.slice(2)]);else if(r.cmd==='MODELOEDIT'){const i=+String(r.toks[0]).replace(/\D/g,'')-1,k=ms.length===1?0:i;if(ms[k])ms[k]=[ms[k][0],r.toks[1],r.toks.slice(2)]}}
@@ -478,19 +504,21 @@ function piezas(d,nom){const o=[],pj=d.pj||{},mats=pj.materials||[],cs=contornos
       else{z.n='Estuche detectado'+(c.n>1?` (${c.n} iguales)`:'');z.dt=1;if(t.t<4)z.y='faj';else if(t.di)z.y='aut';else if(t.f<4||t.t-t.f>4)z.y='sem';else z.y=Math.abs(t.t-t.A)<4?'enc':'opu';z.tu=Math.max(0,Math.round(t.t-t.A));if(/sem|aut/.test(z.y))z.pf=Math.round(t.f)}}
     o.push(z)});
   const F=pj.ficha||{},n=x=>parseFloat(String(x||'').replace(',','.'));if(n(F.largo)>0&&n(F.ancho)>0&&n(F.profundidad)>0&&!ms.length)o.push({n:'Medidas de la ficha',L:n(F.largo),A:n(F.ancho),P:n(F.profundidad),cj:1});
-  o.nom=(F.nombre||[F.cliente,F.articulo].filter(Boolean).join(' ')||nom).replace(/\.(dxf|sago|json|zip)$/i,'').slice(0,60);return o}
+  o.sort((a,b)=>(a.pla&&!a.L?1:0)-(b.pla&&!b.L?1:0));o.nom=(F.nombre||[F.cliente,F.articulo].filter(Boolean).join(' ')||nom).replace(/\.(dxf|sago|json|zip)$/i,'').slice(0,60);return o}
 const R1=x=>Math.round(x*10)/10;
 function muestra(){const z=SG[+$('sP').value];if(!z)return;$('sI').textContent=[z.L?`${nf(z.L,1)} × ${nf(z.A,1)} × ${nf(z.P,1)} mm`:'',z.w?`desarrollo ${nf(z.w,1)} × ${nf(z.h,1)} mm`:'',z.m?`${z.m.name}, ${nf(z.m.t,2)} mm`:'sin cartón asignado'].filter(Boolean).join(' · ')+(z.dt?`. Tipo detectado: ${[...$('eY').options].find(x=>x.value===z.y).text}. Compruébalo.`:'.');
-  $('sB').replaceChildren(...[[z.y,'Usar como estuche plegado',aEst],[z.cj&&!z.y,'Usar como caja montada',aCaja],[z.pla,'Usar como plancha sin montar',aPla]].filter(x=>x[0]).map(x=>{const b=document.createElement('button');b.textContent=x[1];b.onclick=()=>{const av=x[2](z);if(SG.nom)$('rn').value=SG.nom;selK=null;calc();keep();$('sM').textContent=av};return b}))}
+  const ac=[[z.y,'Usar como estuche plegado',aEst],[z.cj&&!z.y,'Usar como caja montada',aCaja],[z.pla,'Usar como plancha sin montar',aPla]].filter(x=>x[0]),usa=(x,i)=>{const av=x[2](z);if(SG.nom)$('rn').value=SG.nom;selK=null;calc();keep();$('sM').textContent=(SG.pre||'')+av;[...$('sB').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))};
+  $('sB').replaceChildren(...ac.map((x,i)=>{const b=document.createElement('button');b.textContent=x[1];b.onclick=()=>usa(x,i);return b}));if(ac.length)usa(ac[0],0)}
 function pmat(m){if(!m){$('eK').value=''}if(!m)return' El dibujo no indica el cartón: elige el material.';const t=m.t*1000,g=/(\d{3})\s*g/i.exec(m.name||''),fol=/cartoncillo|folding/i.test(m.fam+m.name+m.id),k=fol?(/^(gc1|gc2|gz|gkv|sub|gd2|gt2)$/.test($('eM').value)?$('eM').value:'gc2'):m.id==='canalE'?'me':m.id==='micro'?'mf':m.fam==='Paño'?'est':'otro',M=MAT[k];
   $('eM').value=k;$('eK').value=Math.round(t);$('eS').value='';$('eG').value=g?g[1]:M.k?M.d:Math.round(t/M.b/10)*10;return fol?` Espesor de SagoCAD: ${nf(t)} µm. Confirma el tipo (${M.n}) y el gramaje.`:` Espesor de SagoCAD: ${nf(t)} µm. Confirma el gramaje.`}
 function aEst(z){$('mEst').checked=true;$('eY').value=z.y;$('nA').value=R1(z.L);$('nB').value=R1(z.A);$('nH').value=R1(z.P);$('nT').value=z.y==='faj'?'':z.tu;$('nD').value='';$('nF').value=z.pf>0?z.pf:'';$('nP').value=z.GT>0?R1(z.GT):'';for(const i of['eT','eP','bN'])$(i).value='';return'Estuche cargado en Estuches plegados.'+pmat(z.m)}
-function aPla(z){$('mEst').checked=true;$('eY').value='ppl';$('eL').value=R1(Math.max(z.w,z.h));$('eW').value=R1(Math.min(z.w,z.h));for(const i of['eT','eP','bN'])$(i).value='';return'Plancha cargada. El peso cuenta el rectángulo completo, así que es un máximo.'+pmat(z.m)}
+function aPla(z){$('mEst').checked=true;$('eY').value='ppl';$('eL').value=R1(Math.max(z.w,z.h));$('eW').value=R1(Math.min(z.w,z.h));for(const i of['eT','eP','bN'])$(i).value='';return(z.L?'':'No he reconocido los cuatro paneles. ')+'Plancha cargada. El peso cuenta el rectángulo completo, así que es un máximo.'+pmat(z.m)}
 function aCaja(z){const t=z.m?.t||0,ap=z.k==='B1'||!z.k;$('mCaja').checked=true;$('cC').value='';const O=ap?[z.L+t,z.A+t,z.P+4*t]:[z.L+2*t,z.A+2*t,z.P+2*t];['cL','cW','cH'].forEach((i,j)=>$(i).value=Math.ceil(O[j]-.01));if(t){$('cM').value='x';$('cX').value=t}
   return`Caja cargada en Cajas. ${t?`He sumado el cartón de ${nf(t,1)} mm para estimar el exterior: compruébalo con una caja montada.`:'No consta el grosor: he puesto las medidas del dibujo sin sumar cartón.'} Falta el peso y las unidades.`}
-async function abre(f){try{$('sR').hidden=true;$('sM').textContent='Leyendo…';const u=new Uint8Array(await f.arrayBuffer());let nm=f.name,t;if(u[0]===0x50&&u[1]===0x4b)[nm,t]=await leeZip(u);else t=new TextDecoder().decode(u);
-    const d=leeDxf(t);if(d.en.length>6000)throw Error('El dibujo es demasiado grande. Guarda solo la pieza que quieras paletizar.');SG=piezas(d,nm);if(!SG.length)throw Error('No encuentro ninguna caja ni contorno en ese archivo.');
-    $('sP').replaceChildren(...SG.map((z,i)=>new Option(z.n+(z.L?` ${nf(z.L)} × ${nf(z.A)} × ${nf(z.P)}`:` ${nf(z.w)} × ${nf(z.h)}`),i)));$('sR').hidden=false;$('sM').textContent=`${SG.nom}: ${SG.length} ${SG.length===1?'pieza encontrada':'piezas encontradas'}.${d.av||''}`;muestra()}catch(e){$('sM').textContent=e instanceof SyntaxError?'El archivo no tiene un formato que pueda leer.':e.message}}
+async function abre(f){try{$('sR').hidden=true;$('sM').textContent='Leyendo…';const u=new Uint8Array(await f.arrayBuffer());let nm=f.name,t;if(u[0]===0x50&&u[1]===0x4b)[nm,t]=await leeZip(u);else{const ini=String.fromCharCode(...u.subarray(0,22));if(/^AC10\d\d/.test(ini))throw Error('Es un DWG, no un DXF. Guárdalo como DXF y vuelve a abrirlo.');if(/^%PDF/.test(ini))throw Error('Es un PDF. Aquí hace falta el DXF.');if(/^AutoCAD Binary/.test(ini))throw Error('Es un DXF binario. Guárdalo como DXF de texto (ASCII).');
+      t=new TextDecoder(u[0]===0xff&&u[1]===0xfe?'utf-16le':u[0]===0xfe&&u[1]===0xff?'utf-16be':'utf-8').decode(u)}
+    const d=leeDxf(t);if(d.en.length>60000)throw Error('El dibujo es demasiado grande. Guarda solo la pieza que quieras paletizar.');SG=piezas(d,nm);if(!SG.length)throw Error(d.tot?`El DXF tiene ${nf(d.tot)} objetos, pero ninguno forma una pieza que pueda medir. Capas: ${(d.capas||[]).slice(0,8).join(', ')||'ninguna'}.`:'El DXF está vacío: no contiene líneas.');
+    $('sP').replaceChildren(...SG.map((z,i)=>new Option(z.n+(z.L?` ${nf(z.L)} × ${nf(z.A)} × ${nf(z.P)}`:` ${nf(z.w)} × ${nf(z.h)}`),i)));$('sR').hidden=false;SG.pre=`${SG.nom}: ${SG.length} ${SG.length===1?'pieza encontrada':'piezas encontradas'}.${d.av||''} `;muestra()}catch(e){$('sM').textContent=e instanceof SyntaxError?'El archivo no tiene un formato que pueda leer.':e.message}}
 $('sF').onchange=e=>{if(e.target.files[0])abre(e.target.files[0]);e.target.value=''};$('sP').onchange=muestra;
 $('drop').ondragover=e=>{e.preventDefault();$('drop').className='on'};$('drop').ondragleave=()=>$('drop').className='';$('drop').ondrop=e=>{e.preventDefault();$('drop').className='';if(e.dataTransfer.files[0])abre(e.dataTransfer.files[0])};
 
