@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Paletizador de europalets</title>
-<meta name="claude:search" content="Calculadora de paletizado para cajas y estuches plegados sobre europalets. Se introducen medidas, tipo de estuche, palas, material (GC1, GC2, kraft, microcanal), caja estándar y límites, o se importa un DXF de SagoCAD, y calcula el mosaico por capa, las capas, el peso y los palets de un pedido. Muestra el palet en 3D giratorio, el troquel y la planta de cada capa. Pallet loading calculator, palletizer.">
+<meta name="claude:search" content="Calculadora de paletizado para cajas y estuches plegados sobre europalets. Se introducen medidas, tipo de estuche, palas, material (GC1, GC2, kraft, microcanal), caja estándar y límites, o se importa un DXF de SagoCAD, y calcula el mosaico por capa, las capas, el peso y los palets de un pedido. Muestra en 3D el palet y los estuches entrando en la caja, el troquel y la planta de cada capa. Pallet loading calculator, palletizer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -12,7 +12,7 @@ h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2;margin-bottom:12px}
 button,input,select{font:inherit;color:inherit}
 button{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:4px;background:var(--in);font-weight:600;cursor:pointer}
 input:not([type=checkbox]):not([type=radio]):not([type=range]),select{width:100%;height:44px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--in);font-size:16px;font-variant-numeric:tabular-nums}
-:focus-visible{outline:3px solid var(--hot);outline-offset:2px}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}[hidden],body:not(.adv) .av{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
@@ -37,6 +37,7 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 .n{font-size:14px;color:var(--soft)}details{margin:0 0 14px;border-block:1px solid var(--line)}summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:"+";width:1.2em}[open]>summary::before{content:"–"}
 #low{padding:28px max(16px,2vw) 40px;border-top:1px solid var(--line)}
 @media(min-width:600px){#kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:600px){body:not(.adv) #kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(min-width:900px){main{grid-template-columns:370px minmax(0,1fr);grid-template-rows:auto 1fr}#ctl{grid-column:1;grid-row:1/3}#stage{grid-column:2;grid-row:1;padding:24px 32px}#low{grid-column:2;border-top:0;padding-inline:32px}}
 </style>
 <main>
@@ -49,47 +50,53 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 </section>
 <section id="ctl">
 <style>#drop{border:2px dashed var(--line);border-radius:4px;padding:12px;margin-bottom:10px}#drop.on{border-color:var(--hot)}#ctl #drop #sF{display:block;width:100%;height:auto;padding:0;border:0;background:none;margin-top:8px;font-size:15px}#drop input::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;margin-right:10px;border:1px solid var(--line);border-radius:4px;background:var(--in);color:var(--ink);cursor:pointer}#sB{display:grid;gap:8px;margin-top:10px}</style>
-<fieldset><legend>Traer de SagoCAD</legend>
+<details id="dS"><summary>Traer un dibujo de SagoCAD</summary>
 <div id="drop"><label for="sF">Abre o suelta aquí el DXF guardado en SagoCAD, o el .zip que lo contiene.</label><input type="file" id="sF" accept=".dxf,.zip,.json,.sago"></div>
 <p class="n" id="sM" role="status">En SagoCAD, guarda el dibujo como DXF. <a href="https://claude.ai/artifact/XZ2RK7pMm36Jy8t46qrm3K" target="_blank" rel="noopener" style="color:inherit">Abrir SagoCAD</a></p>
-<div id="sR" hidden style="margin-top:10px"><div class="g" style="grid-template-columns:1fr"><label>Pieza<select id="sP"></select></label></div><p id="sI" style="font-weight:600"></p><div id="sB"></div></div></fieldset>
+<div id="sR" hidden style="margin-top:10px"><div class="g" style="grid-template-columns:1fr"><label>Pieza<select id="sP"></select></label></div><p id="sI" style="font-weight:600"></p><div id="sB"></div></div></details>
+<label class="ck" style="font-weight:600"><input type="checkbox" id="adv">Herramientas avanzadas</label><p class="n" id="advN" style="margin-bottom:18px"></p>
 <fieldset><legend>Qué paletizas</legend>
 <div class="seg"><label><input type="radio" name="modo" id="mCaja" checked>Cajas</label><label><input type="radio" name="modo" id="mEst">Estuches plegados</label></div>
 <div id="pCaja">
 <div class="g" style="grid-template-columns:1fr"><label>Caja estándar<select id="cC"></select></label></div>
 <div class="g"><label>Largo mm<input type="number" id="cL" min="1" value="330"></label><label>Ancho mm<input type="number" id="cW" min="1" value="250"></label><label>Alto mm<input type="number" id="cH" min="1" value="240"></label></div>
-<div class="g g2"><label>Peso bruto kg<input type="number" id="cP" min="0" step="0.1" value="8.5"></label><label>Unidades por caja<input type="number" id="cU" min="1" value="12"></label><label>Cartón<select id="cM"><option value="s">Sencillo</option><option value="d">Doble</option><option value="x">Otro grosor</option></select></label><label id="lX">Grosor del cartón mm<input type="number" id="cX" min="0" step="0.1" value="4"></label></div>
-<p class="n">Medidas exteriores de la caja cerrada. Esta caja también se usa en Estuches plegados.</p></div>
+<div class="g g2"><label>Peso bruto kg<input type="number" id="cP" min="0" step="0.1" value="8.5"></label><label>Unidades por caja<input type="number" id="cU" min="1" value="12"></label><label class="av">Cartón<select id="cM"><option value="s">Sencillo</option><option value="d">Doble</option><option value="x">Otro grosor</option></select></label><label class="av" id="lX">Grosor del cartón mm<input type="number" id="cX" min="0" step="0.1" value="4"></label></div>
+<p class="n av">Medidas exteriores de la caja cerrada. Esta caja también se usa en Estuches plegados.</p></div>
 <div id="pEst" hidden>
 <div class="g" style="grid-template-columns:1fr"><label>Tipo de estuche<select id="eY"><option value="opu">Lineal, cierres opuestos</option><option value="mis">Lineal, cierres en la misma cara</option><option value="aut">Fondo automático</option><option value="sem">Fondo semiautomático</option><option value="enc">Cierre encolado arriba y abajo</option><option value="faj">Faja o funda, sin palas</option><option value="pla">Plancha troquelada sin pegar</option><option value="propio">Otro: medidas plegadas propias</option><option value="ppl">Plancha: medidas propias, un espesor</option></select></label></div>
 <div id="pMon"><div class="g"><label>Frente mm<input type="number" id="nA" min="1" value="60"></label><label>Fondo mm<input type="number" id="nB" min="1" value="40"></label><label>Alto mm<input type="number" id="nH" min="1" value="120"></label></div>
-<details open><summary>Palas y solapas</summary><div class="g g2"><label id="lT">Solapa de introducción mm<input type="number" id="nT" min="0"></label><label id="lD">Palas laterales mm<input type="number" id="nD" min="0"></label><label id="lF">Palas del fondo mm<input type="number" id="nF" min="0"></label><label>Solapa de pegado mm<input type="number" id="nP" min="0"></label></div><p class="n" style="margin-bottom:12px">Vacío = valor habitual, en gris. Pon los de tu troquel.</p></details></div>
+<details open class="av"><summary>Palas y solapas</summary><div class="g g2"><label id="lT">Solapa de introducción mm<input type="number" id="nT" min="0"></label><label id="lD">Palas laterales mm<input type="number" id="nD" min="0"></label><label id="lF">Palas del fondo mm<input type="number" id="nF" min="0"></label><label>Solapa de pegado mm<input type="number" id="nP" min="0"></label></div><p class="n" style="margin-bottom:12px">Vacío = valor habitual, en gris. Pon los de tu troquel.</p></details></div>
 <div id="pPro" class="g g2"><label>Largo plegado mm<input type="number" id="eL" min="1" value="230"></label><label>Ancho plegado mm<input type="number" id="eW" min="1" value="100"></label></div>
 <div class="g" style="grid-template-columns:1fr"><label>Material<select id="eM"></select></label></div>
-<div class="g"><label>Gramaje g/m²<input type="number" id="eG" min="1" value="300"></label><label>Espesor µm<input type="number" id="eK" min="1"></label><label>Recuperación pliegue %<input type="number" id="eS" min="0" max="200"></label></div>
-<p class="n" id="mN" style="margin-bottom:10px"></p>
-<div class="g" style="grid-template-columns:1fr"><label>Cómo se apilan<select id="eC"><option value="1">Contrapeados, alternando el sentido</option><option value="0">Todos en el mismo sentido</option></select></label></div>
-<details><summary>Usar medidas reales</summary><div class="g g2"><label>Grosor de 100 uds. mm<input type="number" id="eT" min="0" step="0.1"></label><label>Peso por estuche g<input type="number" id="eP" min="0" step="0.1"></label></div><p class="n" style="margin-bottom:12px">Si los rellenas, sustituyen al cálculo.</p></details>
+<div class="g"><label>Gramaje g/m²<input type="number" id="eG" min="1" value="300"></label><label class="av">Espesor µm<input type="number" id="eK" min="1"></label><label class="av">Recuperación pliegue %<input type="number" id="eS" min="0" max="200"></label></div>
+<p class="n av" id="mN" style="margin-bottom:10px"></p>
+<div class="g av" style="grid-template-columns:1fr"><label>Cómo se apilan<select id="eC"><option value="1">Contrapeados, alternando el sentido</option><option value="0">Todos en el mismo sentido</option></select></label></div>
+<details class="av"><summary>Usar medidas reales</summary><div class="g g2"><label>Grosor de 100 uds. mm<input type="number" id="eT" min="0" step="0.1"></label><label>Peso por estuche g<input type="number" id="eP" min="0" step="0.1"></label></div><p class="n" style="margin-bottom:12px">Si los rellenas, sustituyen al cálculo.</p></details>
 <p id="plg" style="font-weight:600;margin-bottom:12px"></p>
 <div class="seg"><label><input type="radio" name="fmt" id="fCaja" checked>Dentro de cajas</label><label><input type="radio" name="fmt" id="fFajo">Fajos directos al palet</label></div>
 <div id="pEmb"><div class="g" style="grid-template-columns:1fr"><label>Caja de embalaje<select id="bX"></select></label></div>
+<style>#pkB{background:var(--field);color:#fff;border-radius:4px;padding:12px;margin-bottom:12px}#pkB p{font-size:15px}#pkC{display:block;width:100%;height:300px;touch-action:pan-y;cursor:grab}#pkO{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}#pkO button{padding:6px 4px;font-size:14px;line-height:1.2;font-weight:500;background:transparent;border-color:#ffffff80;color:#fff}#pkO b{display:block;font-size:17px}#pkO button[aria-pressed=true]{background:#fff;color:#10282b}#pkO button:disabled{opacity:.55;cursor:default}#pkB .bar button{background:var(--hot);color:#1d0b02;border:0}#pkB .bar label{flex:1 1 100%}</style>
+<div id="pkB"><p style="font-weight:600">Cómo colocarlos en la caja</p><p>Elige la posición. El número indica cuántos caben por espacio.</p><div id="pkO" role="group" aria-label="Colocación de los estuches"></div>
+<canvas id="pkC" tabindex="0" role="img" aria-label="Caja abierta en 3D con los estuches dentro. Flechas izquierda y derecha para girar."></canvas>
+<div class="bar"><button id="pkP">Ver cómo se meten</button><label for="pkS"><span id="pkT"></span><input type="range" id="pkS" min="0" max="1" value="1"></label></div>
+<p id="pkN" style="margin-top:8px"></p></div>
 <div class="g" id="pInt"><label>Largo int. mm<input type="number" id="bL" min="1" value="380"></label><label>Ancho int. mm<input type="number" id="bW" min="1" value="280"></label><label>Alto int. mm<input type="number" id="bH" min="1" value="240"></label><label>Pared mm<input type="number" id="bG" min="0" step="0.5" value="4"></label></div>
-<p class="n" id="bI" style="margin-bottom:10px"></p>
-<div class="g g2"><label>Peso máx. por caja kg<input type="number" id="bQ" min="0" step="0.5" value="15"></label><label>Estuches por caja, real<input type="number" id="bN" min="0"></label><label>Tara de la caja g<input type="number" id="bT" min="0"></label><label>Holgura %<input type="number" id="bO" min="0" max="50" value="5"></label></div>
-<div class="g" style="grid-template-columns:1fr"><label>Colocación en la caja<select id="bP"><option value="auto">La que más estuches admite</option><option value="canto">De canto</option><option value="plano">Tumbados</option></select></label></div></div>
+<p class="n av" id="bI" style="margin-bottom:10px"></p>
+<div class="g g2"><label>Peso máx. por caja kg<input type="number" id="bQ" min="0" step="0.5" value="15"></label><label class="av">Estuches por caja, real<input type="number" id="bN" min="0"></label><label class="av">Tara de la caja g<input type="number" id="bT" min="0"></label><label class="av">Holgura %<input type="number" id="bO" min="0" max="50" value="5"></label></div>
+<div class="g av" style="grid-template-columns:1fr"><label>Colocación en la caja<select id="bP"><option value="auto">La que más estuches admite</option><option value="largo">De canto</option><option value="pie">De pie</option><option value="canto">De canto o de pie</option><option value="plano">Tumbados</option></select></label></div></div>
 <div id="pFaj" hidden><div class="g g2"><label>Estuches por fajo<input type="number" id="fN" min="1" value="200"></label></div></div>
 <p id="emb" style="font-weight:600;margin-bottom:12px"></p>
 </div>
-<details><summary>Ajustes de las cajas estándar</summary><div class="g" style="grid-template-columns:1fr"><label>Las medidas de la lista son<select id="kE"><option value="e">Exteriores</option><option value="i">Interiores</option></select></label></div><div class="g g2"><label>Pared cartón sencillo mm<input type="number" id="kS" min="0" step="0.5" value="4"></label><label>Pared cartón doble mm<input type="number" id="kD" min="0" step="0.5" value="7"></label></div></details></fieldset>
+<details class="av"><summary>Ajustes de las cajas estándar</summary><div class="g" style="grid-template-columns:1fr"><label>Las medidas de la lista son<select id="kE"><option value="e">Exteriores</option><option value="i">Interiores</option></select></label></div><div class="g g2"><label>Pared cartón sencillo mm<input type="number" id="kS" min="0" step="0.5" value="4"></label><label>Pared cartón doble mm<input type="number" id="kD" min="0" step="0.5" value="7"></label></div></details></fieldset>
 <fieldset><legend>Palet y límites</legend>
 <div class="g" style="grid-template-columns:1fr"><label>Palet<select id="pal"><option value="0">Europalet EUR 1, 1200 × 800</option><option value="1">EUR 2, 1200 × 1000</option><option value="2">Medio palet EUR 6, 800 × 600</option></select></label></div>
-<div class="g g2"><label>Altura total máx. mm<input type="number" id="lH" min="150" value="1800"></label><label>Carga máx. kg<input type="number" id="lP" min="1" value="1000"></label><label>Lámina entre capas mm<input type="number" id="lS" min="0" step="0.5" value="0"></label><label>Máx. capas (0 = libre)<input type="number" id="lC" min="0" value="0"></label><label>Apilado<select id="rem"><option value="1">Capas alternas</option><option value="0">En columna</option></select></label></div>
-<label class="ck" id="tumL"><input type="checkbox" id="tum">Permitir tumbar las cajas</label></fieldset>
+<div class="g g2"><label>Altura total máx. mm<input type="number" id="lH" min="150" value="1800"></label><label class="av">Carga máx. kg<input type="number" id="lP" min="1" value="1000"></label><label class="av">Lámina entre capas mm<input type="number" id="lS" min="0" step="0.5" value="0"></label><label class="av">Máx. capas (0 = libre)<input type="number" id="lC" min="0" value="0"></label><label class="av">Apilado<select id="rem"><option value="1">Capas alternas</option><option value="0">En columna</option></select></label></div>
+<label class="ck av" id="tumL"><input type="checkbox" id="tum">Permitir tumbar las cajas</label></fieldset>
 <fieldset><legend>Cajas que sobresalen del palet</legend><label class="ck"><input type="checkbox" id="vO">Permitir que sobresalgan por los 4 lados</label>
 <div id="vB" hidden><label for="vC" id="vT" style="font-weight:600"></label><input type="range" id="vC" min="1" max="20" value="5" style="display:block;width:100%;height:44px;accent-color:var(--hot)"><p class="n" id="vN"></p></div></fieldset>
 <fieldset><legend>Pedido</legend><div class="g g2"><label><span id="qT">Unidades</span><input type="number" id="q" min="0" value="20000"></label></div><p id="ped" aria-live="polite"></p></fieldset>
-<fieldset><legend>Referencias guardadas</legend><div class="g g2"><label>Nombre<input id="rn" maxlength="60" placeholder="Ej. caja 330 × 250"></label><button id="rs">Guardar</button></div>
-<div id="refs"></div><p class="n" id="rmsg">Se guardan solo en este navegador.</p></fieldset>
+<details><summary>Referencias guardadas</summary><div class="g g2"><label>Nombre<input id="rn" maxlength="60" placeholder="Ej. caja 330 × 250"></label><button id="rs">Guardar</button></div>
+<div id="refs"></div><p class="n" id="rmsg">Se guardan solo en este navegador.</p></details>
 <button id="reset">Restablecer valores</button>
 </section>
 <style>
@@ -100,9 +107,9 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 .pl text{font-size:var(--f);font-weight:600;fill:#2e1c08;text-anchor:middle}
 .rf{display:flex;gap:8px;margin-bottom:8px}.rf button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
 </style>
-<section id="low"><div id="desB" hidden><h2>Troquel y estuche plegado</h2><div class="pl" id="des"></div><p class="n" id="desN" style="margin-bottom:28px;max-width:68ch"></p></div>
-<h2>Planta de las capas</h2><div class="pl" id="pl"></div><p class="n" id="plN" style="margin-bottom:28px"></p>
-<h2>Otros mosaicos posibles</h2><div id="sol"></div>
+<section id="low"><div id="desB" class="av" hidden><h2>Troquel y estuche plegado</h2><div class="pl" id="des"></div><p class="n" id="desN" style="margin-bottom:28px;max-width:68ch"></p></div>
+<h2>Planta de las capas</h2><div class="pl" id="pl"></div><p class="n av" id="plN" style="margin-bottom:28px"></p>
+<div class="av"><h2>Otros mosaicos posibles</h2><div id="sol"></div></div>
 <div class="bar" style="margin-top:28px"><button id="copy">Copiar ficha de paletizado</button><span id="cm" role="status"></span></div>
 <p class="n" style="margin-top:14px;max-width:68ch">El cálculo es geométrico y de peso. La recuperación del pliegue y las palas por defecto son estimaciones. No comprueba la resistencia al apilado de la caja ni la estabilidad en transporte: valídalas con tu proveedor de embalaje o con una prueba.</p></section>
 </main>
@@ -123,7 +130,7 @@ const cajOp=CAJ.map(c=>`<option value="${c[0]}">${c[1]}, ${c[3]} × ${c[4]} × $
 $('cC').innerHTML='<option value="">Medidas propias</option>'+cajOp;
 $('bX').innerHTML='<option value="caja">La elegida en Cajas</option><option value="propia">Otra, con medidas interiores</option><optgroup label="Cajas estándar">'+cajOp+'</optgroup>';
 $('eM').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}"${k==='gc2'?' selected':''}>${m.n}</option>`).join('');
-const IDS=[...document.querySelectorAll('#ctl input,#ctl select')].map(e=>e.id).filter(i=>!/^(rn|sF|sP)$/.test(i));
+const IDS=[...document.querySelectorAll('#ctl input,#ctl select')].map(e=>e.id).filter(i=>!/^(rn|sF|sP|adv|pkS)$/.test(i));
 const get=()=>Object.fromEntries(IDS.map(i=>[i,/radio|checkbox/.test($(i).type)?$(i).checked:$(i).value]));
 const put=(s0,ref)=>{const s={...DEF,...s0};if(s0&&+s0.lV>0&&!('vO'in s0)){s.vO=true;s.vC=Math.ceil(s0.lV/10)}if(s0&&!('bX'in s0)){if(ref)s.bX='propia';else s.bT=''}if(s0&&s0.eL&&!('eY'in s0)){if(+s0.eL===230&&+s0.eW===100&&+s0.eT===90&&+s0.eP===12)s.eT=s.eP='';else s.eY='propio'}for(const i of IDS)if(s&&i in s){const e=$(i);if(/radio|checkbox/.test(e.type))e.checked=!!s[i];else e.value=s[i]}};
 const DEF=get(),v=i=>{const n=parseFloat($(i).value);return Number.isFinite(n)?n:NaN};
@@ -215,16 +222,19 @@ function bulto(){
   if(!D.every(x=>x>0)||!(v('bO')>=0&&v('bO')<100))return{e:'Completa las medidas de la caja de embalaje.'};
   $('bI').textContent=`${X.n}: interior ${D.map(x=>nf(x)).join(' × ')} mm, exterior ${O.map(x=>nf(x)).join(' × ')} mm, pared de ${nf(X.w,1)} mm.`;
   const ta=Math.round((2*O[0]+2*O[1]+40)*(O[2]+Math.min(O[0],O[1]))*(X.m==='d'||X.m==='x'&&X.w>=4.5?800:450)/1e6);$('bT').placeholder=ta;const tara=v('bT')>=0?v('bT'):ta;
-  const pos=$('bP').value;let m={n:0};
-  for(let z=0;z<3;z++){if(pos==='canto'&&z===2||pos==='plano'&&z!==2)continue;const o=[0,1,2].filter(i=>i!==z);
-    for(const[p,q]of[[a,b],[b,a]]){const c=Math.floor(D[z]*(1-v('bO')/100)/t+1e-9),r=Math.floor(D[o[0]]/p)*Math.floor(D[o[1]]/q);if(c*r>m.n)m={n:c*r,r,c,z}}}
+  const pos=$('bP').value,ops={};let m={n:0};
+  for(let z=0;z<3;z++){const o=[0,1,2].filter(i=>i!==z);
+    for(const[p,q]of[[a,b],[b,a]]){const c=Math.floor(D[z]*(1-v('bO')/100)/t+1e-9),na=Math.floor(D[o[0]]/p),nb=Math.floor(D[o[1]]/q),r=na*nb,ty=z===2?'plano':q===Math.max(a,b)?'pie':'largo',x={n:c*r,r,c,z,o,p,q,na,nb,ty};
+      if(x.n>(ops[ty]?.n||0))ops[ty]=x;if((pos==='auto'||pos===ty||pos==='canto'&&z!==2)&&x.n>m.n)m=x}}
+  PK={ops,m,D,O,t,pos,n:0};
   if(!m.n)return{e:`El estuche plegado (${nf(a)} × ${nf(b)} mm) no cabe en la caja ${X.n} con esa colocación.`};
   $('bN').placeholder=m.n;const real=Math.floor(v('bN')),Q=v('bQ'),lim=Q>0?Math.floor((Q*1000-tara)/g):Infinity;let n=m.n,nota='';
   if(real>0){n=real;nota=real>m.n?` Ojo: por espacio calculo ${nf(m.n)}.`:` Cantidad indicada por ti; por espacio caben ${nf(m.n)}.`}
   else if(lim<n){if(lim<1)return{e:'El peso máximo por caja no permite ni un estuche.'};n=lim;nota=` Limitado a ${nf(Q,1)} kg por caja: por espacio cabrían ${nf(m.n)}.`}
-  const p=(n*g+tara)/1000;
-  return{L:O[0],W:O[1],H:O[2],p,u:n,k:'caja',ks:'cajas',nom:X.n,emb:true,tum:$('tum').checked,txt:`${nf(n)} estuches por caja, ${nf(p,1)} kg.${nota} Colocación: ${m.z===2?'tumbados':'de canto'}, ${m.r} ${m.r===1?'hilera':'hileras'} de hasta ${nf(m.c)}.`}}
+  const p=(n*g+tara)/1000;PK.n=Math.min(n,m.n);
+  return{L:O[0],W:O[1],H:O[2],p,u:n,k:'caja',ks:'cajas',nom:X.n,emb:true,tum:$('tum').checked,txt:`${nf(n)} estuches por caja, ${nf(p,1)} kg.${nota}`}}
 
+let PK=null;
 function soluciones(b,pal){
   const lH=v('lH'),lP=v('lP'),V=$('vO').checked?Math.max(1,Math.min(20,v('vC')||1)):0,S=Math.max(0,v('lS')||0),C=Math.floor(v('lC')||0);
   if(!(lH>0)||!(lP>0))return{e:'Indica la altura y la carga máximas.'};
@@ -258,14 +268,14 @@ const capa=i=>$('rem').value==='1'&&i%2?cur.R:cur.A;
 function calc(){
   $('pCaja').hidden=!$('mCaja').checked;$('pEst').hidden=$('mCaja').checked;$('desB').hidden=true;$('lX').hidden=$('cM').value!=='x';$('vB').hidden=!$('vO').checked;$('vT').textContent=`Hasta ${$('vC').value} cm por lado`;$('vN').textContent='';$('pInt').hidden=$('bX').value!=='propia';$('bI').textContent='';$('bX').options[0].text=`La elegida en Cajas: ${caja($('cC').value)?.n||[v('cL'),v('cW'),v('cH')].join(' × ')}`;$('pEmb').hidden=!$('fCaja').checked;$('pFaj').hidden=$('fCaja').checked;
   const est=$('mEst').checked;$('tumL').hidden=est&&$('fFajo').checked;$('qT').textContent=est?'Estuches':'Unidades';
-  pal=PAL[+$('pal').value];bu=bulto();$('emb').textContent=bu.txt||'';
-  const s=bu.e?bu:soluciones(bu,pal);$('err').hidden=!s.e;$('err').textContent=s.e||'';
+  pal=PAL[+$('pal').value];PK=null;bu=bulto();envase();avisa();$('emb').textContent=bu.txt||'';
+  const s=bu.e?bu:soluciones(bu,pal);$('err').hidden=!s.e;$('err').textContent=s.e?s.e+(!$('adv').checked&&nAv?' Revisa las herramientas avanzadas.':''):'';
   sols=s.r||[];ord={};cur=sols.find(x=>x.key===selK)||sols[0]||null;vis=1e9;pinta()}
 function pinta(){
   $('low').hidden=!cur;$('vis').disabled=!cur;
   if(!cur){$('kpi').innerHTML='';$('why').textContent='';$('ped').textContent='';draw();return}
   const c=cur,u=c.tot*bu.u,est=$('mEst').checked,un=est?'estuches':'unidades';
-  $('kpi').innerHTML=[...(bu.emb?[[nf(bu.u),'estuches por caja']]:[]),[nf(c.tot),`${bu.ks} por palet`],[nf(u),`${un} por palet`],[`${c.caps} × ${c.pc}`,`capas × ${bu.ks}`],[nf(c.alt)+' mm','altura con palet'],[nf(c.kg+pal.t)+' kg','peso bruto con palet'],...(bu.emb?[]:[[nf(c.ocu*100,1)+' %','superficie ocupada']])].map(k=>`<div><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  $('kpi').innerHTML=[...(bu.emb?[[nf(bu.u),'estuches por caja']]:[]),[nf(c.tot),`${bu.ks} por palet`],[nf(u),`${un} por palet`,!bu.emb],[`${c.caps} × ${c.pc}`,`capas × ${bu.ks}`,!!bu.emb],[nf(c.alt)+' mm','altura con palet'],[nf(c.kg+pal.t)+' kg','peso bruto con palet',!!bu.emb],...(bu.emb?[]:[[nf(c.ocu*100,1)+' %','superficie ocupada',1]])].map(k=>`<div${k[2]?' class="av"':''}><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
   const top=c.tot-(c.caps-1)*c.pc;
   $('why').textContent={peso:'Limita la carga máxima',altura:'Limita la altura máxima',capas:'Limita el máximo de capas'}[c.lim]+(top<c.pc?`: la última capa lleva ${top} de ${c.pc} ${bu.ks}.`:'.')+(v('lP')>pal.max?` La carga indicada supera los ${nf(pal.max)} kg nominales del ${pal.n}.`:'');
   const q=Math.floor(v('q')||0);let pt='Escribe una cantidad para calcular los palets.';
@@ -305,6 +315,59 @@ function draw(){
   for(let i=0;i<n;i++){const z=H+i*(cur.h+cur.S);if(i&&cur.S)box([(L-cur.fl)/2,(W-cur.fw)/2,cur.fl,cur.fw],z-cur.S,cur.S,{t:'#fff',a:'#e5e5e5',b:'#d0d0d0'});
     const rs=capa(i);capaB(rs,z,cur.h,colsT,dense?null:'#5a3a18',cur.key+(rs===cur.A?'A':'R'),i===cur.caps-1?cur.tot-i*cur.pc:1e9)}
   $('visT').textContent=`Capas visibles: ${n} de ${cur.caps}`}
+
+/* Herramientas avanzadas: solo se ocultan; sus valores siguen contando */
+let nAv=0;
+function avisa(){const e=$('mEst').checked;nAv=[...document.querySelectorAll('#ctl .av input,#ctl .av select,#ctl input.av')].filter(x=>IDS.includes(x.id)&&!/^(cM|cX|bP)$/.test(x.id)&&!x.closest('[hidden]')&&(x.type==='checkbox'?x.checked:x.value)!==DEF[x.id]).length;
+  $('advN').textContent=$('adv').checked?'Se muestran todos los ajustes.':nAv?`${nAv} ${nAv===1?'ajuste avanzado cambiado sigue':'ajustes avanzados cambiados siguen'} contando.`:'';}
+$('adv').onchange=()=>{document.body.classList.toggle('adv',$('adv').checked);store.set('paletizador.avanzado',$('adv').checked);calc()};
+$('adv').checked=store.get('paletizador.avanzado',false)===true;document.body.classList.toggle('adv',$('adv').checked);
+
+/* Envasado: caja abierta en 3D y llenado por puñados */
+const pc=$('pkC'),px=pc.getContext('2d'),NOM={plano:'Tumbados',largo:'De canto',pie:'De pie'};let az2=.62,pasos=[],filas=[],pf=0,raf=0,firma='';
+function envase(){cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Ver cómo se meten';$('pkB').hidden=!PK;if(!PK)return;const{ops,m,D,t,n}=PK;
+  $('pkO').innerHTML=Object.keys(NOM).map(k=>`<button data-k="${k}" aria-pressed="${m.ty===k}"${ops[k]?'':' disabled'}>${NOM[k]}<b>${ops[k]?nf(ops[k].n):'No caben'}</b></button>`).join('');
+  filas=[];pasos=[];
+  if(m.n&&n){for(let j=0;j<m.nb;j++)for(let i=0;i<m.na;i++)filas.push({i,j,n:0});
+    if(m.z===2)filas.forEach((f,k)=>f.n=Math.floor(n/m.r)+(k<n%m.r?1:0));else{let q=n;for(const f of filas){f.n=Math.min(m.c,q);q-=f.n}}
+    const h=Math.max(1,Math.min(5,Math.floor(48/m.r))),par=(f,k)=>Math.round(f.n*(k+1)/h)-Math.round(f.n*k/h);
+    if(m.z===2)for(let k=0;k<h;k++)filas.forEach((f,x)=>{if(par(f,k))pasos.push([x,par(f,k)])});else filas.forEach((f,x)=>{for(let k=0;k<h;k++)if(par(f,k))pasos.push([x,par(f,k)])})}
+  const fi=[m.ty,m.n,n,D].join();if(fi!==firma||pf>pasos.length)pf=pasos.length;firma=fi;$('pkS').max=pasos.length||1;
+  const ej=['a lo largo de la caja','a lo ancho de la caja','en vertical'],us=[0,0,0];if(m.n){us[m.z]=(m.z===2?Math.max(...filas.map(f=>f.n)):Math.min(m.c,n))*t;us[m.o[0]]=m.na*m.p;us[m.o[1]]=m.nb*m.q}
+  const usa=m.n?new Set(filas.filter(f=>f.n).map(f=>f.i+','+f.j)).size:0;
+  $('pkN').textContent=m.n?`${NOM[m.ty]}, en ${usa} ${usa===1?(m.z===2?'pila':'hilera'):(m.z===2?'pilas':'hileras')} de hasta ${nf(Math.max(...filas.map(f=>f.n)))}. El lado de ${nf(m.p)} mm va ${ej[m.o[0]]} y el de ${nf(m.q)} mm, ${ej[m.o[1]]}.`:'Con esta colocación no caben. Prueba otra de las de arriba u otra caja.';dPk()}
+function dPk(){
+  if(!PK)return;const w=pc.clientWidth,h=pc.clientHeight,d=Math.min(2,devicePixelRatio||1);if(!w)return;pc.width=w*d;pc.height=h*d;px.setTransform(d,0,0,d,0,0);px.lineJoin='round';
+  const{D,m,t}=PK,[L,W,H]=D,sE=.56,cE=.83,S=Math.sin(az2),C=Math.cos(az2),fl=Math.min(L,W)*.32,di=Math.hypot(L,W)+fl*1.3,s=Math.min((w-8)/di,(h-12)/(di*sE+H*cE)),cy=h/2+H*cE*s/2,sx=S>0,sy=C>0;
+  const P=(x,y,z)=>{x-=L/2;y-=W/2;return[w/2+(x*C-y*S)*s,cy+((x*S+y*C)*sE-z*cE)*s]};
+  const pol=(a,f,st)=>{px.beginPath();a.forEach((p,i)=>i?px.lineTo(...p):px.moveTo(...p));px.closePath();if(f){px.fillStyle=f;px.fill()}if(st){px.strokeStyle=st;px.stroke()}};
+  const lin=(a,b)=>{px.moveTo(...a);px.lineTo(...b)},K='#5a3a18',X=sx?L:0,Y=sy?W:0,X0=L-X,Y0=W-Y;
+  const pared=(eje,p,f,st)=>pol(eje?[P(0,p,0),P(L,p,0),P(L,p,H),P(0,p,H)]:[P(p,0,0),P(p,W,0),P(p,W,H),P(p,0,H)],f,st);
+  const sol=(eje,p,f)=>{const o=p?1:-1,q=fl*.75,z=H-fl*.35;pol(eje?[P(0,p,H),P(L,p,H),P(L-8,p+o*q,z),P(8,p+o*q,z)]:[P(p,0,H),P(p,W,H),P(p+o*q,W-8,z),P(p+o*q,8,z)],f,K)};
+  px.lineWidth=1;pol([P(0,0,0),P(L,0,0),P(L,W,0),P(0,W,0)],'#b98a50',K);sol(0,X0,'#d3a263');sol(1,Y0,'#c9975a');pared(0,X0,'#c08d50',K);pared(1,Y0,'#cf9d5e',K);
+  if(m.n){const ps=Math.max(1,Math.ceil(4/(s*t))),k0=Math.floor(pf),fr=pf-k0,cu=filas.map(()=>0);for(let i=0;i<k0;i++)cu[pasos[i][0]]+=pasos[i][1];
+    const caja3=(f,a,b,dz,hot)=>{const lo=[0,0,0],hi=[0,0,0];lo[m.z]=a*t;hi[m.z]=b*t;lo[m.o[0]]=f.i*m.p;hi[m.o[0]]=(f.i+1)*m.p;lo[m.o[1]]=f.j*m.q;hi[m.o[1]]=(f.j+1)*m.q;lo[2]+=dz;hi[2]+=dz;
+      for(const e of[0,1,2])if(e!==m.z){lo[e]+=1;hi[e]-=1}return{lo,hi,hot,a,b,dz,j:m.z===2?0:f.j}};
+    const pin=q=>{const{lo,hi}=q,x=sx?hi[0]:lo[0],y=sy?hi[1]:lo[1],c=q.hot?['#ffb38f','#ff6a2b','#d9531a']:['#fffdf7','#e9e3d5','#cfc7b5'];
+      pol([P(x,lo[1],lo[2]),P(x,hi[1],lo[2]),P(x,hi[1],hi[2]),P(x,lo[1],hi[2])],c[2],K);pol([P(lo[0],y,lo[2]),P(hi[0],y,lo[2]),P(hi[0],y,hi[2]),P(lo[0],y,hi[2])],c[1],K);pol([P(lo[0],lo[1],hi[2]),P(hi[0],lo[1],hi[2]),P(hi[0],hi[1],hi[2]),P(lo[0],hi[1],hi[2])],c[0],K);
+      px.beginPath();for(let k=q.a+ps;k<q.b;k+=ps){const r=k*t+(m.z===2?q.dz:0);
+        if(m.z===0){lin(P(r,lo[1],hi[2]),P(r,hi[1],hi[2]));lin(P(r,y,lo[2]),P(r,y,hi[2]))}else if(m.z===1){lin(P(lo[0],r,hi[2]),P(hi[0],r,hi[2]));lin(P(x,r,lo[2]),P(x,r,hi[2]))}else{lin(P(x,lo[1],r),P(x,hi[1],r));lin(P(lo[0],y,r),P(hi[0],y,r))}}
+      px.strokeStyle='#5a3a1870';px.lineWidth=.7;px.stroke();px.lineWidth=1};
+    const B=filas.map((f,i)=>cu[i]?caja3(f,0,cu[i],0):null).filter(Boolean);
+    if(fr>0&&pasos[k0]){const[i,c]=pasos[k0];B.push(caja3(filas[i],cu[i],cu[i]+c,(1-fr)*H*1.05,1))}
+    /* de lejos a cerca: primero nivel, luego separación en planta */
+    const E=.01,an=(a,b)=>{if(a.j!==b.j)return a.j<b.j;const ax=sx?a.hi[0]<=b.lo[0]+E:b.hi[0]<=a.lo[0]+E,ay=sy?a.hi[1]<=b.lo[1]+E:b.hi[1]<=a.lo[1]+E,bx=sx?b.hi[0]<=a.lo[0]+E:a.hi[0]<=b.lo[0]+E,by=sy?b.hi[1]<=a.lo[1]+E:a.hi[1]<=b.lo[1]+E;if(!ax&&!ay&&!bx&&!by)return a.hi[2]<=b.lo[2]+E;return(ax||ay)&&!(bx||by)};
+    const vi=new Set(),go=a=>{if(vi.has(a))return;vi.add(a);for(const b of B)if(!vi.has(b)&&an(b,a))go(b);pin(a)};B.forEach(go)}
+  pared(0,X,'#dba86830',K);pared(1,Y,'#dba86830',K);sol(0,X,'#e2b173');sol(1,Y,'#ecc48a');
+  const den=pasos.slice(0,Math.floor(pf+.001)).reduce((a,x)=>a+x[1],0);$('pkS').value=Math.floor(pf+.001);$('pkT').textContent=`${nf(den)} de ${nf(PK.n)} estuches`}
+$('pkO').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;$('bP').value=k;calc();keep();$('pkO').querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})};
+$('pkS').oninput=e=>{cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Ver cómo se meten';pf=+e.target.value;dPk()};
+$('pkP').onclick=()=>{if(raf){cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Seguir';return}if(!pasos.length)return;if(pf>=pasos.length)pf=0;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){pf=Math.min(pasos.length,Math.floor(pf)+1);dPk();return}
+  $('pkP').textContent='Pausa';let t0=performance.now();const vel=Math.max(2.5,pasos.length/10),tic=n=>{pf=Math.min(pasos.length,pf+(n-t0)/1000*vel);t0=n;dPk();if(pf<pasos.length)raf=requestAnimationFrame(tic);else{raf=0;$('pkP').textContent='Ver cómo se meten'}};raf=requestAnimationFrame(tic)};
+let dx2=null;pc.onpointerdown=e=>{dx2=e.clientX;pc.setPointerCapture(e.pointerId)};pc.onpointermove=e=>{if(dx2===null)return;az2-=(e.clientX-dx2)*.01;dx2=e.clientX;dPk()};pc.onpointerup=pc.onpointercancel=()=>dx2=null;
+pc.onkeydown=e=>{const k={ArrowLeft:.15,ArrowRight:-.15}[e.key];if(k){e.preventDefault();az2+=k;dPk()}};
+const roP=new ResizeObserver(dPk);roP.observe(pc);
 
 /* SagoCAD: lee el DXF, el proyecto incrustado tras EOF (líneas 999 CADCAJAS1) y los contornos */
 const EST_K=['L','A','P','GT','FO','SOL','SEG','SOLC'];
@@ -377,7 +440,7 @@ const pRefs=()=>{$('refs').replaceChildren(...refs.map((r,i)=>{const d=document.
 const est=()=>({s:get(),k:selK}),keep=()=>store.set('paletizador.estado',est());
 $('rs').onclick=()=>{const n=$('rn').value.trim();if(!n){$('rmsg').textContent='Escribe un nombre para guardarla.';$('rn').focus();return}
   const o={n,...est()},i=refs.findIndex(r=>r.n===n);i<0?refs.push(o):refs[i]=o;$('rmsg').textContent=store.set('paletizador.refs',refs)?`Guardada «${n}» en este navegador.`:'Este navegador no permite guardar; se perderá al cerrar.';pRefs()};
-let tm;$('ctl').addEventListener('input',e=>{if(/^(rn|sF|sP)$/.test(e.target.id))return;if(/^(cC|kE|kS|kD)$/.test(e.target.id))rellena();if(/^(cL|cW|cH|cM)$/.test(e.target.id))$('cC').value='';if(e.target.id==='eM'){$('eG').value=MAT[$('eM').value].d;$('eK').value=$('eS').value=''}clearTimeout(tm);tm=setTimeout(()=>{calc();keep()},130)});
+let tm;$('ctl').addEventListener('input',e=>{if(/^(rn|sF|sP|adv|pkS)$/.test(e.target.id))return;if(/^(cC|kE|kS|kD)$/.test(e.target.id))rellena();if(/^(cL|cW|cH|cM)$/.test(e.target.id))$('cC').value='';if(e.target.id==='eM'){$('eG').value=MAT[$('eM').value].d;$('eK').value=$('eS').value=''}clearTimeout(tm);tm=setTimeout(()=>{calc();keep()},130)});
 $('sol').onclick=e=>{const b=e.target.closest('button');if(b){cur=sols[+b.dataset.i];selK=cur.key;vis=1e9;pinta();keep();$('sol').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}};
 $('reset').onclick=()=>{put(DEF);selK=null;calc();keep()};
 $('vis').oninput=e=>{vis=+e.target.value;draw()};
