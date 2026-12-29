@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><title>Paletizador de europalets</title>
-<meta name="claude:search" content="Calculadora de paletizado para cajas y estuches plegados sobre europalets. Se introducen medidas, tipo de estuche, palas, material (GC1, GC2, kraft, microcanal), caja estándar y límites, o se importa un DXF de SagoCAD, y calcula el mosaico por capa, las capas, el peso y los palets de un pedido. Muestra en 3D el palet y los estuches entrando en la caja, el troquel y la planta de cada capa. Descarga una hoja de paletizado en PDF. Pallet loading calculator, palletizer.">
+<meta name="claude:search" content="Calculadora de paletizado con tres secciones: cajas forradas rígidas, estuches plegados y embalajes. Arriba se escribe la cantidad total y se ven los palets necesarios. Se eligen medidas, cartón compacto de 1 a 3 mm o cartoncillo, caja de embalaje, colocación en una dirección o combinada y límites, o se importa un DXF de SagoCAD. Muestra en 3D la caja forrada, el envasado y el palet, el troquel y la planta de cada capa. Descarga una hoja de paletizado en PDF. Pallet loading calculator, palletizer.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap">
 <style>
@@ -16,9 +16,20 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]),select{width:100%
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
+#top{background:var(--field);color:#fff;padding:18px max(16px,2vw) 0}
+#top h1{font-size:18px;line-height:1.2;font-weight:600;margin-bottom:12px}
+#tq{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px;align-items:end}#tq>label{grid-column:1/-1;font-size:18px;font-weight:600}
+#tq #q{height:60px;font-size:34px;font-weight:700;color:var(--ink);margin-top:6px;border:0}
+#tq b{display:block;font-size:40px;line-height:1.05;font-variant-numeric:tabular-nums}#tq div{font-size:16px}
+#ped{margin-top:12px;min-height:1.45em;max-width:80ch}
+#tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-top:16px}
+#tabs label{position:relative;display:grid;place-items:center;text-align:center;min-height:52px;padding:6px 8px;font-weight:600;font-size:17px;line-height:1.15;cursor:pointer;border-radius:6px 6px 0 0;background:#ffffff1f}
+#tabs input{position:absolute;opacity:0}#tabs label:has(:checked){background:var(--bg);color:var(--ink)}#tabs label:has(:focus-visible){outline:3px solid var(--hot);outline-offset:-3px}
+#ctl{counter-reset:p}#ctl .ps{counter-increment:p}#ctl .ps>legend::before{content:counter(p) ". "}
+.pn{background:var(--field);color:#fff;border-radius:4px;padding:12px;margin-bottom:12px}.pn p{font-size:15px}.pn canvas{display:block;width:100%;height:260px;touch-action:pan-y;cursor:grab}.pn input[type=range]{display:block;width:100%;height:32px;accent-color:var(--hot)}.pn label{font-size:15px}
+@media(min-width:760px){#tq{grid-template-columns:minmax(0,300px) auto auto;justify-content:start;column-gap:44px}#tq>label{grid-column:auto}}
 main{display:grid;grid-template-columns:minmax(0,1fr)}
 #stage{background:var(--field);color:#fff;padding:20px max(16px,2vw)}
-#stage h1{font-size:32px;line-height:1.05;font-weight:700}
 #cv{display:block;width:100%;height:clamp(300px,50vh,520px);touch-action:pan-y;cursor:grab}
 .bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.bar label{flex:1 1 200px;font-size:15px}
 .bar input{width:100%;accent-color:var(--hot);height:32px;display:block}
@@ -30,7 +41,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18px;padding:0;margin-bottom:10px}
 .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:10px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
 .g label{font-size:14px;font-weight:500;line-height:1.2}.g label>*{margin-top:4px}
-.seg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-bottom:14px;border:1px solid var(--line);border-radius:4px;overflow:hidden}
 .seg label{position:relative;display:grid;place-items:center;min-height:44px;text-align:center;font-weight:600;cursor:pointer;padding:4px 8px;line-height:1.15}
 .seg input{position:absolute;opacity:0}.seg label:has(:checked){background:var(--field);color:#fff}.seg label:has(:focus-visible){outline:3px solid var(--hot);outline-offset:-3px}
 .ck{display:flex;gap:10px;align-items:center;min-height:44px}.ck input{width:22px;height:22px;accent-color:var(--hot);flex:none}
@@ -38,11 +49,14 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 #low{padding:28px max(16px,2vw) 40px;border-top:1px solid var(--line)}
 @media(min-width:600px){#kpi{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(min-width:600px){body:not(.adv) #kpi{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(min-width:900px){main{grid-template-columns:370px minmax(0,1fr);grid-template-rows:auto 1fr}#ctl{grid-column:1;grid-row:1/3}#stage{grid-column:2;grid-row:1;padding:24px 32px}#low{grid-column:2;border-top:0;padding-inline:32px}}
+@media(min-width:900px){main{grid-template-columns:400px minmax(0,1fr);grid-template-rows:auto 1fr}#ctl{grid-column:1;grid-row:1/3}#stage{grid-column:2;grid-row:1;padding:24px 32px}#low{grid-column:2;border-top:0;padding-inline:32px}}
 </style>
+<header id="top"><h1>Paletizador de europalets</h1>
+<div id="tq"><label for="q"><span id="qT">Cantidad total</span><input type="number" id="q" min="0" value="20000"></label><div><b id="tP">–</b><span id="tPn">palets</span></div><div><b id="tB">–</b><span id="tBn">embalajes</span></div></div>
+<p id="ped" aria-live="polite"></p>
+<div id="tabs" role="radiogroup" aria-label="Qué paletizas"><label><input type="radio" name="modo" id="mFor" checked>Cajas forradas</label><label><input type="radio" name="modo" id="mEst">Estuches plegados</label><label><input type="radio" name="modo" id="mCaja">Embalajes</label></div></header>
 <main>
 <section id="stage">
-<h1>Paletizador de europalets</h1>
 <canvas id="cv" tabindex="0" role="img" aria-label="Vista 3D del palet. Flechas izquierda y derecha para girar."></canvas>
 <div class="bar"><label for="vis"><span id="visT">Capas visibles</span><input type="range" id="vis" min="0" max="1" value="1"></label><button id="rot">Girar 90°</button></div>
 <p id="err" role="alert" hidden></p>
@@ -51,18 +65,20 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 </section>
 <section id="ctl">
 <style>#drop{border:2px dashed var(--line);border-radius:4px;padding:12px;margin-bottom:10px}#drop.on{border-color:var(--hot)}#ctl #drop #sF{display:block;width:100%;height:auto;padding:0;border:0;background:none;margin-top:8px;font-size:15px}#drop input::file-selector-button{font:inherit;font-weight:600;min-height:44px;padding:0 14px;margin-right:10px;border:1px solid var(--line);border-radius:4px;background:var(--in);color:var(--ink);cursor:pointer}#sB{display:grid;gap:8px;margin-top:10px}#sB [aria-pressed=true]{background:var(--field);color:#fff}#sM{font-size:15px;color:var(--ink)}</style>
-<details id="dS"><summary>Traer un dibujo de SagoCAD</summary>
-<div id="drop"><label for="sF">Abre o suelta aquí el DXF guardado en SagoCAD, o el .zip que lo contiene.</label><input type="file" id="sF"></div>
-<p class="n" id="sM" role="status">En SagoCAD, guarda el dibujo como DXF. <a href="https://claude.ai/artifact/XZ2RK7pMm36Jy8t46qrm3K" target="_blank" rel="noopener" style="color:inherit">Abrir SagoCAD</a></p>
-<div id="sR" hidden style="margin-top:10px"><div class="g" style="grid-template-columns:1fr"><label>Pieza<select id="sP"></select></label></div><p id="sI" style="font-weight:600"></p><div id="sB"></div></div></details>
-<label class="ck" style="font-weight:600"><input type="checkbox" id="adv">Herramientas avanzadas</label><p class="n" id="advN" style="margin-bottom:18px"></p>
-<fieldset><legend>Qué paletizas</legend>
-<div class="seg"><label><input type="radio" name="modo" id="mCaja" checked>Cajas</label><label><input type="radio" name="modo" id="mEst">Estuches plegados</label></div>
+<fieldset class="ps"><legend id="lgP">Caja forrada</legend>
+<div id="pFor">
+<div class="g" style="grid-template-columns:1fr"><label>Modelo<select id="rY"><option value="tf">Tapa y fondo</option><option value="aro">Tapa y fondo con aro interior</option><option value="lib">Tipo libro con solapa de imán</option><option value="caj">Cajón con funda</option></select></label></div>
+<div class="g"><label>Largo mm<input type="number" id="rL" min="1" step="0.5" value="220"></label><label>Ancho mm<input type="number" id="rA" min="1" step="0.5" value="150"></label><label>Alto mm<input type="number" id="rH" min="1" step="0.5" value="60"></label></div>
+<div class="g g2"><label>Las medidas son<select id="rE"><option value="i">Interiores</option><option value="e">Exteriores, cerrada</option></select></label><label>Cartón compacto<select id="rT"><option value="1">1 mm</option><option value="1.25">1,25 mm</option><option value="1.5">1,5 mm</option><option value="1.75">1,75 mm</option><option value="2" selected>2 mm</option><option value="2.25">2,25 mm</option><option value="2.5">2,5 mm</option><option value="2.75">2,75 mm</option><option value="3">3 mm</option></select></label></div>
+<div class="g g2"><label id="rKl">Alto de la tapa mm<input type="number" id="rK" min="0"></label><label>Peso del contenido g<input type="number" id="rQ" min="0" value="0"></label></div>
+<div class="g g2 av"><label>Densidad del compacto kg/m³<input type="number" id="rD" min="1" value="650"></label><label>Papel de forro g/m²<input type="number" id="rF" min="0" value="150"></label><label id="rGl"><span id="rGt">Holgura</span><input type="number" id="rG" min="0" step="0.1"></label><label>Peso real de la caja vacía g<input type="number" id="rW" min="0"></label></div>
+<div class="pn"><canvas id="rfC" tabindex="0" role="img" aria-label="Caja forrada en 3D. Flechas izquierda y derecha para girar."></canvas><label for="rfS">Abrir y cerrar<input type="range" id="rfS" min="0" max="100" value="60"></label></div>
+<p id="rfN" style="font-weight:600;margin-bottom:12px"></p></div>
 <div id="pCaja">
-<div class="g" style="grid-template-columns:1fr"><label>Caja estándar<select id="cC"></select></label></div>
+<div class="g" style="grid-template-columns:1fr"><label>Embalaje estándar<select id="cC"></select></label></div>
 <div class="g"><label>Largo mm<input type="number" id="cL" min="1" value="330"></label><label>Ancho mm<input type="number" id="cW" min="1" value="250"></label><label>Alto mm<input type="number" id="cH" min="1" value="240"></label></div>
-<div class="g g2"><label>Peso bruto kg<input type="number" id="cP" min="0" step="0.1" value="8.5"></label><label>Unidades por caja<input type="number" id="cU" min="1" value="12"></label><label class="av">Cartón<select id="cM"><option value="s">Sencillo</option><option value="d">Doble</option><option value="x">Otro grosor</option></select></label><label class="av" id="lX">Grosor del cartón mm<input type="number" id="cX" min="0" step="0.1" value="4"></label></div>
-<p class="n av">Medidas exteriores de la caja cerrada. Esta caja también se usa en Estuches plegados.</p></div>
+<div class="g g2"><label>Peso bruto kg<input type="number" id="cP" min="0" step="0.1" value="8.5"></label><label>Unidades por embalaje<input type="number" id="cU" min="1" value="12"></label><label class="av">Cartón<select id="cM"><option value="s">Sencillo</option><option value="d">Doble</option><option value="x">Otro grosor</option></select></label><label class="av" id="lX">Grosor del cartón mm<input type="number" id="cX" min="0" step="0.1" value="4"></label></div>
+<p class="n av">Medidas exteriores de la caja cerrada. También puede usarse para envasar cajas forradas y estuches.</p></div>
 <div id="pEst" hidden>
 <div class="g" style="grid-template-columns:1fr"><label>Tipo de estuche<select id="eY"><option value="opu">Lineal, cierres opuestos</option><option value="mis">Lineal, cierres en la misma cara</option><option value="aut">Fondo automático</option><option value="sem">Fondo semiautomático</option><option value="enc">Cierre encolado arriba y abajo</option><option value="faj">Faja o funda, sin palas</option><option value="pla">Plancha troquelada sin pegar</option><option value="propio">Otro: medidas plegadas propias</option><option value="ppl">Plancha: medidas propias, un espesor</option></select></label></div>
 <div id="pMon"><div class="g"><label>Frente mm<input type="number" id="nA" min="1" value="60"></label><label>Fondo mm<input type="number" id="nB" min="1" value="40"></label><label>Alto mm<input type="number" id="nH" min="1" value="120"></label></div>
@@ -74,31 +90,37 @@ fieldset{border:0;padding:0;margin:0 0 24px}legend{font-weight:700;font-size:18p
 <div class="g av" style="grid-template-columns:1fr"><label>Cómo se apilan<select id="eC"><option value="1">Contrapeados, alternando el sentido</option><option value="0">Todos en el mismo sentido</option></select></label></div>
 <details class="av"><summary>Usar medidas reales</summary><div class="g g2"><label>Grosor de 100 uds. mm<input type="number" id="eT" min="0" step="0.1"></label><label>Peso por estuche g<input type="number" id="eP" min="0" step="0.1"></label></div><p class="n" style="margin-bottom:12px">Si los rellenas, sustituyen al cálculo.</p></details>
 <p id="plg" style="font-weight:600;margin-bottom:12px"></p>
-<div class="seg"><label><input type="radio" name="fmt" id="fCaja" checked>Dentro de cajas</label><label><input type="radio" name="fmt" id="fFajo">Fajos directos al palet</label></div>
+</div>
+</fieldset>
+<fieldset class="ps" id="fsE"><legend>Envasado</legend>
+<div class="seg eo"><label><input type="radio" name="fmt" id="fCaja" checked>Dentro de cajas</label><label><input type="radio" name="fmt" id="fFajo">Fajos directos al palet</label></div>
+<div class="seg fo"><label><input type="radio" name="fm2" id="rCa" checked>Dentro de embalajes</label><label><input type="radio" name="fm2" id="rPa">Directas al palet</label></div>
 <div id="pEmb"><div class="g" style="grid-template-columns:1fr"><label>Caja de embalaje<select id="bX"></select></label></div>
-<style>#pkB{background:var(--field);color:#fff;border-radius:4px;padding:12px;margin-bottom:12px}#pkB p{font-size:15px}#pkC{display:block;width:100%;height:300px;touch-action:pan-y;cursor:grab}#pkO{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}#pkO button{padding:6px 4px;font-size:14px;line-height:1.2;font-weight:500;background:transparent;border-color:#ffffff80;color:#fff}#pkO b{display:block;font-size:17px}#pkO button[aria-pressed=true]{background:#fff;color:#10282b}#pkO button:disabled{opacity:.55;cursor:default}#pkB .bar button{background:var(--hot);color:#1d0b02;border:0}#pkB .bar label{flex:1 1 100%}</style>
-<div id="pkB"><p style="font-weight:600">Cómo colocarlos en la caja</p><p>Elige la posición. El número indica cuántos caben por espacio.</p><div id="pkO" role="group" aria-label="Colocación de los estuches"></div>
-<canvas id="pkC" tabindex="0" role="img" aria-label="Caja abierta en 3D con los estuches dentro. Flechas izquierda y derecha para girar."></canvas>
+<style>#pkB{background:var(--field);color:#fff;border-radius:4px;padding:12px;margin-bottom:12px}#pkB p{font-size:15px}#pkC{display:block;width:100%;height:300px;touch-action:pan-y;cursor:grab}#pkO{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}#pkO button{padding:6px 4px;font-size:14px;line-height:1.2;font-weight:500;background:transparent;border-color:#ffffff80;color:#fff}#pkO b{display:block;font-size:17px}#pkO [data-k^=mix]{grid-column:1/-1}#pkO button[aria-pressed=true]{background:#fff;color:#10282b}#pkO button:disabled{opacity:.55;cursor:default}#pkB .bar button{background:var(--hot);color:#1d0b02;border:0}#pkB .bar label{flex:1 1 100%}</style>
+<div id="pkB"><p style="font-weight:600">Cómo colocarlos en la caja</p><p>Elige la posición. El número indica cuántas unidades caben por espacio.</p><div id="pkO" role="group" aria-label="Colocación en la caja"></div>
+<canvas id="pkC" tabindex="0" role="img" aria-label="Caja abierta en 3D con el producto dentro. Flechas izquierda y derecha para girar."></canvas>
 <div class="bar"><button id="pkP">Ver cómo se meten</button><label for="pkS"><span id="pkT"></span><input type="range" id="pkS" min="0" max="1" value="1"></label></div>
 <p id="pkN" style="margin-top:8px"></p></div>
 <div class="g" id="pInt"><label>Largo int. mm<input type="number" id="bL" min="1" value="380"></label><label>Ancho int. mm<input type="number" id="bW" min="1" value="280"></label><label>Alto int. mm<input type="number" id="bH" min="1" value="240"></label><label>Pared mm<input type="number" id="bG" min="0" step="0.5" value="4"></label></div>
 <p class="n av" id="bI" style="margin-bottom:10px"></p>
-<div class="g g2"><label>Peso máx. por caja kg<input type="number" id="bQ" min="0" step="0.5" value="15"></label><label class="av">Estuches por caja, real<input type="number" id="bN" min="0"></label><label class="av">Tara de la caja g<input type="number" id="bT" min="0"></label><label class="av">Holgura %<input type="number" id="bO" min="0" max="50" value="5"></label></div>
-<div class="g av" style="grid-template-columns:1fr"><label>Colocación en la caja<select id="bP"><option value="auto">La que más estuches admite</option><option value="largo">De canto</option><option value="pie">De pie</option><option value="canto">De canto o de pie</option><option value="plano">Tumbados</option></select></label></div></div>
+<div class="g g2"><label>Peso máx. por caja kg<input type="number" id="bQ" min="0" step="0.5" value="15"></label><label class="av eo">Estuches por caja, real<input type="number" id="bN" min="0"></label><label class="av fo">Cajas forradas por embalaje, real<input type="number" id="rN" min="0"></label><label class="av">Tara de la caja g<input type="number" id="bT" min="0"></label><label class="av eo">Holgura %<input type="number" id="bO" min="0" max="50" value="5"></label><label class="av fo">Hueco entre cajas mm<input type="number" id="rS" min="0" step="0.5" value="1"></label></div>
+<div class="g av" style="grid-template-columns:1fr"><label class="fo">Colocación en la caja<select id="rP"><option value="auto">La que más cajas admite</option><option value="mix">Combinada, en varias direcciones</option><option value="mixp">Combinada con base de planas</option><option value="plano">Planas</option><option value="largo">De canto</option><option value="pie">De pie</option></select></label><label class="eo">Colocación en la caja<select id="bP"><option value="auto">La que más estuches admite</option><option value="mix">Combinada, en varias direcciones</option><option value="mixp">Combinada con base de tumbados</option><option value="largo">De canto</option><option value="pie">De pie</option><option value="canto">De canto o de pie</option><option value="plano">Tumbados</option></select></label></div></div>
 <div id="pFaj" hidden><div class="g g2"><label>Estuches por fajo<input type="number" id="fN" min="1" value="200"></label></div></div>
-<p id="emb" style="font-weight:600;margin-bottom:12px"></p>
-</div>
-<details class="av"><summary>Ajustes de las cajas estándar</summary><div class="g" style="grid-template-columns:1fr"><label>Las medidas de la lista son<select id="kE"><option value="e">Exteriores</option><option value="i">Interiores</option></select></label></div><div class="g g2"><label>Pared cartón sencillo mm<input type="number" id="kS" min="0" step="0.5" value="4"></label><label>Pared cartón doble mm<input type="number" id="kD" min="0" step="0.5" value="7"></label></div></details></fieldset>
-<fieldset><legend>Palet y límites</legend>
+<p id="emb" style="font-weight:600"></p></fieldset>
+<fieldset class="ps"><legend>Palet</legend>
 <div class="g" style="grid-template-columns:1fr"><label>Palet<select id="pal"><option value="0">Europalet EUR 1, 1200 × 800</option><option value="1">EUR 2, 1200 × 1000</option><option value="2">Medio palet EUR 6, 800 × 600</option></select></label></div>
 <div class="g g2"><label>Altura total máx. mm<input type="number" id="lH" min="150" value="1800"></label><label class="av">Carga máx. kg<input type="number" id="lP" min="1" value="1000"></label><label class="av">Lámina entre capas mm<input type="number" id="lS" min="0" step="0.5" value="0"></label><label class="av">Máx. capas (0 = libre)<input type="number" id="lC" min="0" value="0"></label><label class="av">Apilado<select id="rem"><option value="1">Capas alternas</option><option value="0">En columna</option></select></label></div>
-<label class="ck av" id="tumL"><input type="checkbox" id="tum">Permitir tumbar las cajas</label></fieldset>
-<fieldset><legend>Cajas que sobresalen del palet</legend><label class="ck"><input type="checkbox" id="vO">Permitir que sobresalgan por los 4 lados</label>
+<label class="ck av" id="tumL"><input type="checkbox" id="tum">Permitir tumbar las cajas</label><label class="ck"><input type="checkbox" id="vO">Permitir que sobresalgan del palet por los 4 lados</label>
 <div id="vB" hidden><label for="vC" id="vT" style="font-weight:600"></label><input type="range" id="vC" min="1" max="20" value="5" style="display:block;width:100%;height:44px;accent-color:var(--hot)"><p class="n" id="vN"></p></div></fieldset>
-<fieldset><legend>Pedido</legend><div class="g g2"><label><span id="qT">Unidades</span><input type="number" id="q" min="0" value="20000"></label></div><p id="ped" aria-live="polite"></p></fieldset>
+<fieldset><legend>Más opciones</legend>
+<details id="dS"><summary>Traer un dibujo de SagoCAD</summary>
+<div id="drop"><label for="sF">Abre o suelta aquí el DXF guardado en SagoCAD, o el .zip que lo contiene.</label><input type="file" id="sF"></div>
+<p class="n" id="sM" role="status">En SagoCAD, guarda el dibujo como DXF. <a href="https://claude.ai/artifact/XZ2RK7pMm36Jy8t46qrm3K" target="_blank" rel="noopener" style="color:inherit">Abrir SagoCAD</a></p>
+<div id="sR" hidden style="margin-top:10px"><div class="g" style="grid-template-columns:1fr"><label>Pieza<select id="sP"></select></label></div><p id="sI" style="font-weight:600"></p><div id="sB"></div></div></details>
 <details><summary>Referencias guardadas</summary><div class="g g2"><label>Nombre<input id="rn" maxlength="60" placeholder="Ej. caja 330 × 250"></label><button id="rs">Guardar</button></div>
 <div id="refs"></div><p class="n" id="rmsg">Se guardan solo en este navegador.</p></details>
-<button id="reset">Restablecer valores</button>
+<details class="av"><summary>Ajustes de las cajas estándar</summary><div class="g" style="grid-template-columns:1fr"><label>Las medidas de la lista son<select id="kE"><option value="e">Exteriores</option><option value="i">Interiores</option></select></label></div><div class="g g2"><label>Pared cartón sencillo mm<input type="number" id="kS" min="0" step="0.5" value="4"></label><label>Pared cartón doble mm<input type="number" id="kD" min="0" step="0.5" value="7"></label></div></details><label class="ck" style="font-weight:600"><input type="checkbox" id="adv">Herramientas avanzadas</label><p class="n" id="advN" style="margin-bottom:18px"></p>
+<button id="reset">Restablecer valores</button></fieldset>
 </section>
 <style>
 #sol{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:12px}
@@ -129,12 +151,13 @@ mn:{n:'Microcanal N',k:600,r:15,g:[250,500],d:350},mf:{n:'Microcanal F',k:900,r:
 const CAJ=[['18a','B1 Nº 18 Standard anónima','d',588,395,390],['18i','B1 Nº 18 Standard impresa','d',588,395,390],['18b','B1 Nº 18 Baja','d',588,395,185],['20','B1 Nº 20 Standard','d',800,600,600],['19','B1 Nº 19 Standard','d',800,500,300],['14','B1 Nº 14 Standard','d',490,348,295],['14i1','B1 Nº 14 Impresa (alto 200)','d',500,320,200],['14i2','B1 Nº 14 Impresa (alto 310)','d',500,350,310],['13','B1 Nº 13 Standard','d',500,320,200],['12','B1 Nº 12 Standard','d',450,330,200],['a4','B1 A4 Standard','d',320,225,315],['ciga','B1 Cigarrillos anónima','d',436,330,255],['cigi','B1 Cigarrillos impresa','d',436,330,255],['kl','B1 Kulmina Larga','d',490,340,210],['k4','B1 Nº 4 Kulmina cuadrada','d',400,400,200],['k2','B1 Kulmina N 2','s',490,320,300],['k','B1 Kulmina','s',230,330,300],['335','B1 335 × 490 × 295','s',335,490,295],['b1','B1 300 × 470 × 280','s',300,470,280],['t27','Mariposa T27','s',290,450,120],['sago','Drylock #1 SAGO','s',495,304,158],['sand','B1 6 sandwich','d',350,140,170]];
 const cajOp=CAJ.map(c=>`<option value="${c[0]}">${c[1]}, ${c[3]} × ${c[4]} × ${c[5]}</option>`).join('');
 $('cC').innerHTML='<option value="">Medidas propias</option>'+cajOp;
-$('bX').innerHTML='<option value="caja">La elegida en Cajas</option><option value="propia">Otra, con medidas interiores</option><optgroup label="Cajas estándar">'+cajOp+'</optgroup>';
+$('bX').innerHTML='<option value="caja">La elegida en Embalajes</option><option value="propia">Otra, con medidas interiores</option><optgroup label="Cajas estándar">'+cajOp+'</optgroup>';
 $('eM').innerHTML=Object.entries(MAT).map(([k,m])=>`<option value="${k}"${k==='gc2'?' selected':''}>${m.n}</option>`).join('');
-const IDS=[...document.querySelectorAll('#ctl input,#ctl select')].map(e=>e.id).filter(i=>!/^(rn|sF|sP|adv|pkS)$/.test(i));
+const IDS=[...document.querySelectorAll('#top input,#ctl input,#ctl select')].map(e=>e.id).filter(i=>!/^(rn|sF|sP|adv|pkS|rfS)$/.test(i));
 const get=()=>Object.fromEntries(IDS.map(i=>[i,/radio|checkbox/.test($(i).type)?$(i).checked:$(i).value]));
-const put=(s0,ref)=>{const s={...DEF,...s0};if(s0&&+s0.lV>0&&!('vO'in s0)){s.vO=true;s.vC=Math.ceil(s0.lV/10)}if(s0&&!('bX'in s0)){if(ref)s.bX='propia';else s.bT=''}if(s0&&s0.eL&&!('eY'in s0)){if(+s0.eL===230&&+s0.eW===100&&+s0.eT===90&&+s0.eP===12)s.eT=s.eP='';else s.eY='propio'}for(const i of IDS)if(s&&i in s){const e=$(i);if(/radio|checkbox/.test(e.type))e.checked=!!s[i];else e.value=s[i]}};
+const put=(s0,ref)=>{const s={...DEF,...s0};if(s0&&!('mFor'in s0))s.mFor=false;if(s0&&+s0.lV>0&&!('vO'in s0)){s.vO=true;s.vC=Math.ceil(s0.lV/10)}if(s0&&!('bX'in s0)){if(ref)s.bX='propia';else s.bT=''}if(s0&&s0.eL&&!('eY'in s0)){if(+s0.eL===230&&+s0.eW===100&&+s0.eT===90&&+s0.eP===12)s.eT=s.eP='';else s.eY='propio'}for(const i of IDS)if(s&&i in s){const e=$(i);if(/radio|checkbox/.test(e.type))e.checked=!!s[i];else e.value=s[i]}};
 const DEF=get(),v=i=>{const n=parseFloat($(i).value);return Number.isFinite(n)?n:NaN};
+const modo=()=>['mFor','mEst','mCaja'].find(i=>$(i).checked)||'mFor',UN={mFor:'cajas forradas',mEst:'estuches',mCaja:'unidades'},dentro=()=>modo()==='mFor'?$('rCa').checked:$('fCaja').checked;
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,x){try{localStorage.setItem(k,JSON.stringify(x));return true}catch{return false}}};
 
 /* Mosaico 2D: cortes de guillotina recursivos + patrón de cinco bloques (molinete) */
@@ -210,11 +233,121 @@ function dibuja(e){
   $('des').innerHTML=`<div><p>Troquel, ${nf(T)} × ${nf(up+H+dn)} mm</p>${svg(T,up+H+dn,c,'Troquel desplegado con sus palas')}</div>`+(f?`<div><p>Plegado, ${nf(A+B)} × ${nf(up+H+dnF)} mm</p>${svg(A+B,up+H+dnF,f,'Estuche plegado')}</div>`:'');
   $('desN').textContent=Y==='pla'?'La plancha sin pegar viaja abierta: una sola capa de material.':`En naranja, la zona más gruesa: ${e.mx} espesores${Y==='aut'?' donde el fondo automático queda plegado por dentro':' en la solapa de pegado'}, frente a ${e.mn} en el resto. `+(e.alt?`Al contrapear se reparte y cuenta como ${nf(e.cap,1)} de media.`:`Apilados en el mismo sentido, la pila crece a ${e.mx} por estuche en esa zona.`)}
 
+/* Envasado combinado: piezas en las seis direcciones a la vez.
+   mixRig (piezas rígidas) se queda con lo mejor de: cortes de guillotina en 3D, rebanadas con mosaico, y pisos con mosaico más el resto a cortes.
+   A igualdad de cantidad se prefieren las planas, y al final se rellenan los huecos. pl es la mejor solución con un piso completo de planas.
+   mixFila (estuches plegados) parte la caja en bloques y cada bloque lleva sus hileras o pilas en la dirección que más admite. */
+const PER=[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],memoM=new Map();
+const PU=1e6,llanas=l=>l.reduce((a,x)=>a+(x.ty==='plano'?x.c||1:0),0),mejorQ=(a,b)=>!b||a.n>b.n||a.n===b.n&&llanas(a.it)>llanas(b.it);
+const guarda=(k,f)=>{if(memoM.has(k))return memoM.get(k);if(memoM.size>60)memoM.clear();const r=f();memoM.set(k,r);return r};
+const ralo=(P,n)=>{const s=Math.ceil(P.length/n);return s>1?P.filter((_,i)=>i%s===0):P};
+function sumas(A,M){const ok=new Uint8Array(M+1),P=[];ok[0]=1;for(let i=1;i<=M;i++)if(A.some(a=>i>=a&&ok[i-a])){ok[i]=1;P.push(i)}return P}
+/* cada pieza baja hasta tocar la de debajo */
+function asienta(it){it.sort((a,b)=>a.p[2]-b.p[2]);const E=.01;it.forEach((a,i)=>{let z=0;for(let j=0;j<i;j++){const b=it[j];if(b.p[2]+b.s[2]>z&&a.p[0]<b.p[0]+b.s[0]-E&&b.p[0]<a.p[0]+a.s[0]-E&&a.p[1]<b.p[1]+b.s[1]-E&&b.p[1]<a.p[1]+a.s[1]-E)z=b.p[2]+b.s[2]}a.p[2]=z});return it.sort((a,b)=>a.p[2]-b.p[2]||a.p[1]-b.p[1]||a.p[0]-b.p[0])}
+function mixRig(D,O,hu){return guarda(['r',...D,...O,hu].join(),()=>{
+  const A=O.map(x=>Math.max(1,Math.ceil((x+hu)*2-1e-6))),B=D.map(x=>Math.floor((x+hu)*2+1e-6)),M=Math.max(...B),vo=A[0]*A[1]*A[2],P=sumas(A,M),sn=new Int32Array(M+1);{let k=0,i=0;for(let x=0;x<=M;x++){while(i<P.length&&P[i]<=x)k=P[i++];sn[x]=k}}
+  const Q=ralo(P,36),T=new Map(),key=(x,y,z)=>(x*8192+y)*8192+z,ho=(x,y,z)=>{let m=0,o=null;for(const p of PER){const n=Math.floor(x/A[p[0]])*Math.floor(y/A[p[1]])*Math.floor(z/A[p[2]])*(p[2]===2?PU+1:PU);if(n>m){m=n;o=p}}return[m,o]};
+  const G=(x,y,z)=>{x=sn[x];y=sn[y];z=sn[z];if(!x||!y||!z)return 0;const k=key(x,y,z),t=T.get(k);if(t)return t[0];const h=ho(x,y,z);let m=h[0],c=null;if(T.size<40000){const ub=Math.floor(x*y*z/vo)*PU+(m%PU?0:1),d=[x,y,z];
+      for(let e=0;e<3&&m<ub;e++)for(const p of Q){if(p>d[e]/2||m>=ub)break;const a=d.slice(),b=d.slice();a[e]=p;b[e]=d[e]-p;const n=G(...a)+G(...b);if(n>m){m=n;c=[e,p]}}}
+    T.set(k,[m,c]);return m};
+  let it=[];const pon=(x,y,z,p)=>it.push({p:[x/2,y/2,z/2],s:p.map(i=>O[i]),ty:p[2]===2?'plano':O[p[2]]>Math.min(O[0],O[1])?'pie':'largo'});
+  const arma=(d,o)=>{d=d.map(x=>sn[x]);if(!d.every(x=>x))return;const c=T.get(key(...d))[1];if(c){const a=d.slice(),b=d.slice(),q=o.slice();a[c[0]]=c[1];b[c[0]]-=c[1];q[c[0]]+=c[1];arma(a,o);arma(b,q);return}
+    const[,p]=ho(...d);if(p)for(let k=0;k<Math.floor(d[2]/A[p[2]]);k++)for(let j=0;j<Math.floor(d[1]/A[p[1]]);j++)for(let i=0;i<Math.floor(d[0]/A[p[0]]);i++)pon(o[0]+i*A[p[0]],o[1]+j*A[p[1]],o[2]+k*A[p[2]],p)};
+  const sol=[],fin=()=>{sol.push(remata(asienta(it)));it=[]},capa=(q,k,i,j,h)=>{for(const r of q.rs){const o=[0,0,0],p=[0,0,0];o[k]=h;o[i]=r[0];o[j]=r[1];p[k]=q.d;const g=r[2]===A[q.u];p[i]=g?q.u:q.w;p[j]=g?q.w:q.u;pon(...o,p)}};
+  /* rellena los huecos que queden, primero con planas */
+  const remata=l=>{if(l.length>160)return{n:l.length,it:l};const E=.01,orP=PER.slice().sort((a,b)=>(b[2]===2)-(a[2]===2));let libre=D[0]*D[1]*D[2]-l.length*O[0]*O[1]*O[2],hay=true;const vol=O[0]*O[1]*O[2];
+    while(hay&&libre>=vol){hay=false;const X=[0,1,2].map(e=>[...new Set([0,...l.map(q=>Math.round((q.p[e]+q.s[e]+(e<2?hu:0))*100)/100)])].sort((a,b)=>a-b));
+      busca:for(const z of X[2])for(const p of orP){const S=p.map(i=>O[i]);if(z+S[2]>D[2]+E)continue;for(const y of X[1]){if(y+S[1]>D[1]+E)break;for(const x of X[0]){if(x+S[0]>D[0]+E)break;
+        if(l.some(q=>x<q.p[0]+q.s[0]+hu-E&&q.p[0]<x+S[0]+hu-E&&y<q.p[1]+q.s[1]+hu-E&&q.p[1]<y+S[1]+hu-E&&z<q.p[2]+q.s[2]-E&&q.p[2]<z+S[2]-E))continue;
+        pon(x*2,y*2,z*2,p);l.push(it.pop());l=asienta(l);libre-=vol;hay=true;break busca}}}}
+    return{n:l.length,it:l}};
+  G(...B);arma(B,[0,0,0]);fin();let pl=null;
+  for(let k=0;k<3;k++){const[i,j]=[0,1,2].filter(x=>x!==k),op=[0,1,2].map(d=>{const[u,w]=[0,1,2].filter(x=>x!==d);return{d,u,w,rs:mosaico(B[i],B[j],A[u],A[w])}}).filter(x=>x.rs.length);
+    const val=q=>q.rs.length*(k===2&&q.d===2?PU+1:PU),F=new Float64Array(B[k]+1),de=new Int8Array(B[k]+1).fill(-1);
+    for(let x=1;x<=B[k];x++){F[x]=F[x-1];op.forEach((q,z)=>{const a=A[q.d];if(x>=a&&F[x-a]+val(q)>F[x]){F[x]=F[x-a]+val(q);de[x]=z}})}
+    const l=[];for(let x=B[k];x>0;){if(de[x]<0){x--;continue}l.push(op[de[x]]);x-=A[op[de[x]].d]}
+    l.sort((a,b)=>b.rs.length*A[b.u]*A[b.w]-a.rs.length*A[a.u]*A[a.w]);let h=0;for(const q of l){capa(q,k,i,j,h);h+=A[q.d]}if(l.length)fin();
+    /* c pisos iguales y el resto con cortes */
+    let me=null,mp=null;for(const q of op)for(let c=1;c*A[q.d]<=B[k];c++){const r=B.slice();r[k]-=c*A[q.d];const n=c*val(q)+G(...r),x={q,c,r,n};if(!me||n>me.n)me=x;if(k===2&&q.d===2&&(!mp||n>mp.n))mp=x}
+    for(const x of new Set([me,mp]))if(x){for(let c=0;c<x.c;c++)capa(x.q,k,i,j,c*A[x.q.d]);const o=[0,0,0];o[k]=x.c*A[x.q.d];arma(x.r,o);fin();if(x===mp)pl=sol[sol.length-1]}}
+  let g=null;for(const x of sol)if(mejorQ(x,g))g=x;return{...g,pl}})}
+function mixFila(D,a,b,t,ho){return guarda(['f',...D,a,b,t,ho].join(),()=>{
+  const A=[Math.ceil(a*2-1e-6),Math.ceil(b*2-1e-6)],B=D.map(x=>Math.floor(x*2+1e-6)),P=ralo(sumas(A,Math.max(...B)),40),T=new Map(),key=(x,y,z)=>(x*8192+y)*8192+z,vt=A[0]*A[1]*t*2/(1-ho);
+  const hom=d=>{let m=0,r=null;for(let z=0;z<3;z++){const c=Math.floor(d[z]/2*(1-ho)/t+1e-9),o=[0,1,2].filter(i=>i!==z);if(c>0)for(const[p,q]of[[0,1],[1,0]]){const na=Math.floor(d[o[0]]/A[p]),nb=Math.floor(d[o[1]]/A[q]),n=c*na*nb*(z===2?PU+1:PU);if(n>m){m=n;r={z,o,c,na,nb,p,q}}}}return[m,r]};
+  const G=d=>{const mn=Math.min(...A);if(d.filter(x=>x>=mn).length<2)return 0;const k=key(...d),e0=T.get(k);if(e0)return e0[0];const h=hom(d);let m=h[0],c=null;T.set(k,[m,null]);if(T.size<45000){const ub=Math.floor(d[0]*d[1]*d[2]/vt+1e-6)*PU+(m%PU?0:1);
+      for(let e=0;e<3&&m<ub;e++)for(const p of P){if(p>=d[e]||m>=ub)break;const x=d.slice(),y=d.slice();x[e]=p;y[e]=d[e]-p;const n=G(x)+G(y);if(n>m){m=n;c=[e,p]}}}
+    T.set(k,[m,c]);return m};
+  let fl=[];const arma=(d,o)=>{const c=T.get(key(...d))?.[1];if(c){const x=d.slice(),y=d.slice(),q=o.slice();x[c[0]]=c[1];y[c[0]]-=c[1];q[c[0]]+=c[1];arma(x,o);arma(y,q);return}
+    const r=hom(d)[1];if(!r)return;const L=[a,b];for(let j=0;j<r.nb;j++)for(let i=0;i<r.na;i++){const p=o.map(x=>x/2),s=[0,0,0];p[r.o[0]]+=i*A[r.p]/2;p[r.o[1]]+=j*A[r.q]/2;s[r.z]=r.c*t;s[r.o[0]]=L[r.p];s[r.o[1]]=L[r.q];
+      fl.push({p,s,z:r.z,c:r.c,ty:r.z===2?'plano':L[r.q]===Math.max(a,b)?'pie':'largo'})}};
+  /* tumbados encima de lo que quede bajo la tapa, si entran al menos 5 */
+  const remata=l=>{const E=.01,X=[0,1].map(e=>[...new Set([0,...l.map(q=>q.p[e]+q.s[e])])].sort((a,b)=>a-b));
+    for(;;){let m=null;for(const x of X[0])for(const y of X[1])for(const[u,w]of[[a,b],[b,a]]){if(x+u>D[0]+E||y+w>D[1]+E)continue;let z=0;for(const q of l)if(x<q.p[0]+q.s[0]-E&&q.p[0]<x+u-E&&y<q.p[1]+q.s[1]-E&&q.p[1]<y+w-E)z=Math.max(z,q.p[2]+q.s[2]);const c=Math.floor((D[2]-z)*(1-ho)/t+1e-9);if(c>=5&&(!m||c>m.c))m={p:[x,y,z],s:[u,w,c*t],z:2,c,ty:'plano'}}
+      if(!m||l.length>400)break;l.push(m)}
+    l=asienta(l);return{n:l.reduce((x,f)=>x+f.c,0),it:l}};
+  G(B);arma(B,[0,0,0]);const g=remata(asienta(fl));let pl=null;
+  /* base de tumbados con mosaico y el resto con cortes */
+  const rs=mosaico(B[0],B[1],Math.max(...A),Math.min(...A));let mp=null;if(rs.length)for(const r of[0,...P]){if(r>=B[2])break;const c=Math.floor((B[2]-r)/2*(1-ho)/t+1e-9);if(c<5)continue;const n=c*rs.length*(PU+1)+(r?G([B[0],B[1],r]):0);if(!mp||n>mp.n)mp={n,r,c}}
+  if(mp){fl=[];const[g1,g2]=[Math.max(a,b),Math.min(a,b)];for(const q of rs)fl.push({p:[q[0]/2,q[1]/2,0],s:q[2]>=q[3]?[g1,g2,mp.c*t]:[g2,g1,mp.c*t],z:2,c:mp.c,ty:'plano'});if(mp.r)arma([B[0],B[1],mp.r],[0,0,B[2]-mp.r]);pl=remata(asienta(fl))}
+  return{...(pl&&mejorQ(pl,g)?pl:g),pl}})}
+/* elige entre la mejor posición única y la combinada; con límite de peso, solo combina si de verdad entran más */
+function elige(ops,pos,lim,mx){let u={n:0};for(const k in ops)if(ops[k].n>u.n)u=ops[k];const lla=mx.n?llanas(mx.it):0,gana=mx.n>u.n||mx.n===u.n&&u.ty!=='plano'&&lla>0;if(!u.n&&!gana)return null;
+  ops.mix=gana?{ty:'mix',n:mx.n,it:mx.it,un:u}:{...u,ty:'mix',igual:u.ty};if(mx.pl&&!(gana?lla:u.ty==='plano'))ops.mixp={ty:'mixp',n:mx.pl.n,it:mx.pl.it,un:u,me:Math.max(mx.n,u.n)};
+  return pos==='mixp'?ops.mixp||ops.mix:pos==='mix'||pos==='auto'&&Math.min(mx.n,lim)>Math.min(u.n,lim)?ops.mix:pos==='auto'?u:null}
+const COM={plano:0,largo:0,pie:0},TIN={rig:{plano:['rosa',{t:'#eda9b7',a:'#d27f91',b:'#b56475'}],largo:['granate',{t:'#b04a63',a:'#8f3049',b:'#722238'}],pie:['morado',{t:'#b79ad6',a:'#8f6db4',b:'#735396'}]},est:{plano:['crema',['#fffdf7','#e9e3d5','#cfc7b5']],largo:['azul',['#cfe6f5','#a3c8de','#83aac2']],pie:['verde',['#d9ecc3','#b3cf93','#93b272']]}};
+const resumen=(l,d)=>{const c={...COM};for(const[k,n]of l)c[k]+=n;const T=d?TIN.rig:TIN.est,p=Object.keys(c).filter(k=>c[k]).sort((a,b)=>c[b]-c[a]).map(k=>`${nf(c[k])} ${(d?NOR:NOM)[k].toLowerCase()} (${T[k][0]})`);return p.length>1?p.slice(0,-1).join(', ')+' y '+p[p.length-1]:p[0]||''};
+/* orden de pintado, de lejos a cerca, válido para cualquier colocación sin solapes */
+const antes=(a,b,sx,sy)=>{const E=.02,A=a.p,S=a.s,B=b.p,Z=b.s;const x1=A[0]+S[0]<=B[0]+E,x2=B[0]+Z[0]<=A[0]+E,y1=A[1]+S[1]<=B[1]+E,y2=B[1]+Z[1]<=A[1]+E;return((sx?x1:x2)||(sy?y1:y2)||A[2]+S[2]<=B[2]+E)&&!((sx?x2:x1)||(sy?y2:y1)||B[2]+Z[2]<=A[2]+E)};
+function enfila(it,sx,sy){const n=it.length,g=new Int32Array(n),o=[],he=new Uint8Array(n);for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j&&antes(it[i],it[j],sx,sy))g[j]++;for(let i=0;i<n;i++)if(!g[i]){o.push(i);he[i]=1}
+  for(let k=0;k<n;k++){if(k>=o.length){let i=0;while(he[i])i++;o.push(i);he[i]=1}const a=o[k];for(let j=0;j<n;j++)if(!he[j]&&antes(it[a],it[j],sx,sy)&&!--g[j]){o.push(j);he[j]=1}}return o}
+
+/* Caja forrada: medidas, compacto y forro → exterior cerrado, peso y piezas para el dibujo */
+function forrada(){
+  const Y=$('rY').value,t=parseFloat($('rT').value),fg=Math.max(0,v('rF')||0),de=v('rD'),p=t+2*fg*.85/1000,M=[v('rL'),v('rA'),v('rH')],o=(id,d)=>{$(id).placeholder=nf(d,1);const x=v(id);return x>=0?x:d};
+  $('rGl').hidden=Y==='aro';$('rGt').textContent=Y==='lib'?'Vuelo de la cubierta por lado mm':'Holgura entre piezas por lado mm';$('rKl').hidden=Y==='lib'||Y==='caj';
+  if(!M.every(x=>x>0))return{e:'Completa el largo, el ancho y el alto de la caja forrada.'};if(!(de>0))return{e:'Indica la densidad del cartón compacto.'};
+  const h=Y==='aro'?0:o('rG',Y==='lib'?2:.5),d={tf:[4*p+2*h,4*p+2*h,2*p],aro:[4*p,4*p,2*p],lib:[2*p+2*h,4*p,3*p],caj:[3*p,4*p+2*h,3*p+h]}[Y],ex=$('rE').value==='e';
+  const I=ex?M.map((x,i)=>x-d[i]):M,O=ex?M:M.map((x,i)=>x+d[i]);if(!I.every(x=>x>0))return{e:'Con ese grosor de cartón no queda hueco interior. Aumenta las medidas.'};
+  const[L,A,H]=I,[X,W,Z]=O,bl=L+2*p,ba=A+2*p,cub=(a,b,c)=>a*b+2*(a+b)*c;let ta=0,ar,co=0;
+  if(Y==='tf'||Y==='aro'){const mx=Y==='tf'?Z:Z-2*p;ta=o('rK',Math.round(Math.min(mx,Math.max(Math.min(20,mx*.6),Z*.35))));if(!(ta>p)||ta>mx+.01)return{e:`El alto de la tapa debe estar entre ${nf(Math.ceil(p))} y ${nf(Math.floor(mx))} mm.`}}
+  if(Y==='tf')ar=cub(bl,ba,H+p)+cub(X,W,ta);
+  else if(Y==='aro'){co=Math.min(H,Z-ta-p+Math.min(15,(ta-p)*.8));ar=cub(X,W,Z-ta)+cub(X,W,ta)+2*(L+A+2*p)*co}
+  else if(Y==='lib')ar=cub(bl,ba,H+p)+2*X*W+2*X*Z;
+  else ar=cub(bl,ba,H+p)+2*X*W+2*X*Z+W*Z;
+  const pc=ar/1e6*(t*de+fg*1.35),g=v('rW')>0?v('rW'):pc,c=Math.max(0,v('rQ')||0);$('rW').placeholder=nf(pc);
+  return{Y,t,p,h,I,O,ta,co,bl,ba,vac:g,cont:c,g:g+c,med:v('rW')>0,fg,de,tipo:$('rY').selectedOptions[0].text}}
+const taraDe=X=>{const O=X.O,ta=Math.round((2*O[0]+2*O[1]+40)*(O[2]+Math.min(O[0],O[1]))*(X.m==='d'||X.m==='x'&&X.w>=4.5?800:450)/1e6);$('bT').placeholder=ta;return v('bT')>=0?v('bT'):ta};
+const mm3=x=>x.map(k=>nf(k,1)).join(' × ')+' mm';
+let RF=null;
+function bultoFor(){
+  const F=forrada();RF=F.e?null:F;$('rfN').textContent=F.e?'':`Exterior cerrada ${mm3(F.O)}. Interior ${mm3(F.I)}. ${F.med?'Pesa':'Pesa unos'} ${nf(F.vac)} g vacía${F.cont?` y ${nf(F.g)} g llena`:''}.`;dRf();if(F.e)return F;
+  const[a,b,c]=F.O;
+  if(!dentro())return{L:a,W:b,H:c,p:F.g/1000,u:1,k:'caja forrada',ks:'cajas forradas',rig:true,tum:$('tum').checked,txt:'Sin embalaje: cada caja forrada va directamente sobre el palet.'};
+  const X=embalaje(),{D,O}=X,hu=v('rS');if(!D.every(x=>x>0)||!(hu>=0))return{e:'Completa las medidas de la caja de embalaje.'};
+  $('bI').textContent=`${X.n}: interior ${mm3(D)}, exterior ${mm3(O)}, pared de ${nf(X.w,1)} mm.`;
+  const tara=taraDe(X),ops={},pos=$('rP').value;let m={n:0};
+  /* capas verticales iguales; en planta, mosaico a medio milímetro */
+  for(const[ty,l,w,al]of[['plano',a,b,c],['largo',Math.max(a,b),c,Math.min(a,b)],['pie',Math.min(a,b),c,Math.max(a,b)]]){
+    const ca=Math.floor((D[2]+hu)/(al+hu)+1e-9),q=x=>Math.max(1,Math.ceil((x+hu)*2-1e-6)),B=[0,1].map(i=>Math.floor((D[i]+hu)*2+1e-6));if(ca<1)continue;
+    const l1=Math.max(q(l),q(w)),w1=Math.min(q(l),q(w)),g1=[],g2=[];grid(0,0,B[0],B[1],l1,w1,g1);grid(0,0,B[0],B[1],w1,l1,g2);let rs=g1.length>=g2.length?g1:g2;
+    if(Math.floor(B[0]*B[1]/(l1*w1))>rs.length){const mx=mosaico(B[0],B[1],l1,w1);if(mx.length>rs.length)rs=mx}
+    if(!rs.length)continue;const gr=Math.max(l,w),fi=Math.min(l,w),x={ty,n:ca*rs.length,ca,al,hu,rs:rs.map(r=>[r[0]/2,r[1]/2,...(r[2]>=r[3]?[gr,fi]:[fi,gr])])};
+    ops[ty]=x;if(pos===ty)m=x}
+  const real=Math.floor(v('rN')),Q=v('bQ'),lim=Q>0?Math.floor((Q*1000-tara)/F.g+1e-9):Infinity;m=elige(ops,pos,real>0?real:lim,mixRig(D,F.O,hu))||m;
+  PK={rig:true,ops,m,D,O,pos,n:0,vu:a*b*c};
+  if(!m.n)return{e:`La caja forrada (${mm3(F.O)}) no cabe en ${X.n==='Medidas propias'?'el embalaje elegido':X.n}${pos==='auto'?'':' con esa colocación'}. Elige otro embalaje en «Envasado»${Object.keys(ops).length?' u otra posición':''}.`};
+  $('rN').placeholder=m.n;let n=m.n,nota='';
+  if(real>0){n=real;nota=real>m.n?` Ojo: por espacio calculo ${nf(m.n)}.`:` Cantidad indicada por ti; por espacio caben ${nf(m.n)}.`}
+  else if(lim<n){if(lim<1)return{e:'El peso máximo por caja no permite ni una caja forrada.'};n=lim;nota=` Limitado a ${nf(Q,1)} kg por embalaje: por espacio cabrían ${nf(pos==='auto'?Math.max(m.n,ops.mix.n):m.n)}${pos==='auto'&&ops.mix.n>m.n?' combinando direcciones':''}.`}
+  PK.n=Math.min(n,m.n);const p=(n*F.g+tara)/1000;
+  return{L:O[0],W:O[1],H:O[2],p,u:n,k:'embalaje',ks:'embalajes',nom:X.n,emb:true,tum:$('tum').checked,txt:`${nf(n)} ${n===1?'caja forrada':'cajas forradas'} por embalaje, ${nf(p,1)} kg.${nota}`}}
+
 /* Datos de entrada → bulto a paletizar */
 function bulto(){
   const need=a=>a.every(i=>v(i)>0);
   if($('mCaja').checked){if(!need(['cL','cW','cH','cU'])||!(v('cP')>=0))return{e:'Completa las medidas, el peso y las unidades de la caja.'};
-    return{L:v('cL'),W:v('cW'),H:v('cH'),p:v('cP'),u:Math.floor(v('cU')),k:'caja',ks:'cajas',nom:caja($('cC').value)?.n,tum:$('tum').checked}}
+    return{L:v('cL'),W:v('cW'),H:v('cH'),p:v('cP'),u:Math.floor(v('cU')),k:'embalaje',ks:'embalajes',nom:caja($('cC').value)?.n,tum:$('tum').checked}}
+  if($('mFor').checked)return bultoFor();
   const E=estuche();dibuja(E.e?null:E);$('plg').textContent=E.e?'':`Plegado ${nf(E.L)} × ${nf(E.W)} mm, ${nf(E.t,2)} mm de grosor${E.mt?' medido':''}, ${nf(E.g,1)} g. 100 estuches hacen ${nf(E.t*100)} mm.`;
   if(E.e)return E;const t=E.t,a=E.L,b=E.W,g=E.g;
   if($('fFajo').checked){const n=Math.floor(v('fN'));if(!(n>0))return{e:'Indica cuántos estuches lleva cada fajo.'};
@@ -222,18 +355,19 @@ function bulto(){
   const X=embalaje(),{D,O}=X;
   if(!D.every(x=>x>0)||!(v('bO')>=0&&v('bO')<100))return{e:'Completa las medidas de la caja de embalaje.'};
   $('bI').textContent=`${X.n}: interior ${D.map(x=>nf(x)).join(' × ')} mm, exterior ${O.map(x=>nf(x)).join(' × ')} mm, pared de ${nf(X.w,1)} mm.`;
-  const ta=Math.round((2*O[0]+2*O[1]+40)*(O[2]+Math.min(O[0],O[1]))*(X.m==='d'||X.m==='x'&&X.w>=4.5?800:450)/1e6);$('bT').placeholder=ta;const tara=v('bT')>=0?v('bT'):ta;
+  const tara=taraDe(X);
   const pos=$('bP').value,ops={};let m={n:0};
   for(let z=0;z<3;z++){const o=[0,1,2].filter(i=>i!==z);
     for(const[p,q]of[[a,b],[b,a]]){const c=Math.floor(D[z]*(1-v('bO')/100)/t+1e-9),na=Math.floor(D[o[0]]/p),nb=Math.floor(D[o[1]]/q),r=na*nb,ty=z===2?'plano':q===Math.max(a,b)?'pie':'largo',x={n:c*r,r,c,z,o,p,q,na,nb,ty};
-      if(x.n>(ops[ty]?.n||0))ops[ty]=x;if((pos==='auto'||pos===ty||pos==='canto'&&z!==2)&&x.n>m.n)m=x}}
-  PK={ops,m,D,O,t,pos,n:0};
+      if(x.n>(ops[ty]?.n||0))ops[ty]=x;if((pos===ty||pos==='canto'&&z!==2)&&x.n>m.n)m=x}}
+  const real=Math.floor(v('bN')),Q=v('bQ'),lim=Q>0?Math.floor((Q*1000-tara)/g):Infinity;m=elige(ops,pos,real>0?real:lim,mixFila(D,a,b,t,v('bO')/100))||m;
+  PK={ops,m,D,O,t,pos,n:0,vu:a*b*t};
   if(!m.n)return{e:`El estuche plegado (${nf(a)} × ${nf(b)} mm) no cabe en la caja ${X.n} con esa colocación.`};
-  $('bN').placeholder=m.n;const real=Math.floor(v('bN')),Q=v('bQ'),lim=Q>0?Math.floor((Q*1000-tara)/g):Infinity;let n=m.n,nota='';
+  $('bN').placeholder=m.n;let n=m.n,nota='';
   if(real>0){n=real;nota=real>m.n?` Ojo: por espacio calculo ${nf(m.n)}.`:` Cantidad indicada por ti; por espacio caben ${nf(m.n)}.`}
-  else if(lim<n){if(lim<1)return{e:'El peso máximo por caja no permite ni un estuche.'};n=lim;nota=` Limitado a ${nf(Q,1)} kg por caja: por espacio cabrían ${nf(m.n)}.`}
+  else if(lim<n){if(lim<1)return{e:'El peso máximo por caja no permite ni un estuche.'};n=lim;nota=` Limitado a ${nf(Q,1)} kg por caja: por espacio cabrían ${nf(pos==='auto'?Math.max(m.n,ops.mix.n):m.n)}${pos==='auto'&&ops.mix.n>m.n?' combinando direcciones':''}.`}
   const p=(n*g+tara)/1000;PK.n=Math.min(n,m.n);
-  return{L:O[0],W:O[1],H:O[2],p,u:n,k:'caja',ks:'cajas',nom:X.n,emb:true,tum:$('tum').checked,txt:`${nf(n)} estuches por caja, ${nf(p,1)} kg.${nota}`}}
+  return{L:O[0],W:O[1],H:O[2],p,u:n,k:'embalaje',ks:'embalajes',nom:X.n,emb:true,tum:$('tum').checked,txt:`${nf(n)} estuches por caja, ${nf(p,1)} kg.${nota}`}}
 
 let PK=null;
 function soluciones(b,pal){
@@ -262,32 +396,32 @@ function soluciones(b,pal){
   const mv=x=>Math.round(Math.max(x.ox,x.oy));r.sort((a,c)=>c.tot-a.tot||a.oi-c.oi||mv(a)-mv(c)||c.pc-a.pc);return{r}}
 
 let sols=[],cur=null,pal=PAL[0],bu=null,selK=null,az=0.62,vis=1e9,ficha='',ord={};
-const colsT={t:'#ecc48a',a:'#c98f4e',b:'#a8733a'},wood={t:'#e9d7ad',a:'#c2a873',b:'#a08a5b'};
-function planta(rs,mark){const p=pal,V=Math.max(52,20-Math.min(...rs.map(q=>Math.min(q[0],q[1],p.L-q[0]-q[2],p.W-q[1]-q[3]))));return `<svg viewBox="${-V} ${-V} ${p.L+2*V} ${p.W+2*V}" role="img" aria-label="Planta con ${rs.length} bultos"><rect width="${p.L}" height="${p.W}" fill="#a08a5b"/>${rs.map(q=>`<rect x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}" fill="${q[2]>=q[3]?'#dba868':'#f0cf9c'}" stroke="#4a2f12" stroke-width="${mark?4:7}"/>`).join('')}${V>52?`<rect width="${p.L}" height="${p.W}" fill="none" stroke="#0f5c63" stroke-width="${mark?7:12}" stroke-dasharray="26 16"/>`:''}</svg>`}
+const colsT={t:'#ecc48a',a:'#c98f4e',b:'#a8733a'},colsR={t:'#d98a9b',a:'#b04a63',b:'#8a3049'},tono=()=>bu?.rig?['#c9647b','#e3a3b0']:['#dba868','#f0cf9c'],wood={t:'#e9d7ad',a:'#c2a873',b:'#a08a5b'};
+function planta(rs,mark){const p=pal,V=Math.max(52,20-Math.min(...rs.map(q=>Math.min(q[0],q[1],p.L-q[0]-q[2],p.W-q[1]-q[3]))));return `<svg viewBox="${-V} ${-V} ${p.L+2*V} ${p.W+2*V}" role="img" aria-label="Planta con ${rs.length} bultos"><rect width="${p.L}" height="${p.W}" fill="#a08a5b"/>${rs.map(q=>`<rect x="${q[0]}" y="${q[1]}" width="${q[2]}" height="${q[3]}" fill="${tono()[q[2]>=q[3]?0:1]}" stroke="#4a2f12" stroke-width="${mark?4:7}"/>`).join('')}${V>52?`<rect width="${p.L}" height="${p.W}" fill="none" stroke="#0f5c63" stroke-width="${mark?7:12}" stroke-dasharray="26 16"/>`:''}</svg>`}
 const capa=i=>$('rem').value==='1'&&i%2?cur.R:cur.A;
 
 function calc(){
-  $('pCaja').hidden=!$('mCaja').checked;$('pEst').hidden=$('mCaja').checked;$('desB').hidden=true;$('lX').hidden=$('cM').value!=='x';$('vB').hidden=!$('vO').checked;$('vT').textContent=`Hasta ${$('vC').value} cm por lado`;$('vN').textContent='';$('pInt').hidden=$('bX').value!=='propia';$('bI').textContent='';$('bX').options[0].text=`La elegida en Cajas: ${caja($('cC').value)?.n||[v('cL'),v('cW'),v('cH')].join(' × ')}`;$('pEmb').hidden=!$('fCaja').checked;$('pFaj').hidden=$('fCaja').checked;
-  const est=$('mEst').checked;$('tumL').hidden=est&&$('fFajo').checked;$('qT').textContent=est?'Estuches':'Unidades';
+  const mo=modo(),de=dentro();$('pFor').hidden=mo!=='mFor';$('pCaja').hidden=mo!=='mCaja';$('pEst').hidden=mo!=='mEst';$('fsE').hidden=mo==='mCaja';$('lgP').textContent={mFor:'Caja forrada',mEst:'Estuche plegado',mCaja:'Embalaje'}[mo];for(const e of document.querySelectorAll('.eo'))e.hidden=mo==='mFor';for(const e of document.querySelectorAll('.fo'))e.hidden=mo!=='mFor';$('desB').hidden=true;$('lX').hidden=$('cM').value!=='x';$('vB').hidden=!$('vO').checked;$('vT').textContent=`Hasta ${$('vC').value} cm por lado`;$('vN').textContent='';$('pInt').hidden=$('bX').value!=='propia';$('bI').textContent='';$('bX').options[0].text=`La elegida en Embalajes: ${caja($('cC').value)?.n||[v('cL'),v('cW'),v('cH')].join(' × ')}`;$('pEmb').hidden=!de;$('pFaj').hidden=de||mo==='mFor';
+  const est=$('mEst').checked;$('tumL').hidden=est&&$('fFajo').checked;$('qT').textContent='Cantidad total de '+UN[mo];
   pal=PAL[+$('pal').value];PK=null;bu=bulto();envase();avisa();$('emb').textContent=bu.txt||'';
   const s=bu.e?bu:soluciones(bu,pal);$('err').hidden=!s.e;$('err').textContent=s.e?s.e+(!$('adv').checked&&nAv?' Revisa las herramientas avanzadas.':''):'';
   sols=s.r||[];ord={};cur=sols.find(x=>x.key===selK)||sols[0]||null;vis=1e9;pinta()}
 function pinta(){
   $('low').hidden=!cur;$('pdf').disabled=!cur;$('pdfM').textContent='';$('vis').disabled=!cur;
-  if(!cur){$('kpi').innerHTML='';$('why').textContent='';$('ped').textContent='';draw();return}
-  const c=cur,u=c.tot*bu.u,est=$('mEst').checked,un=est?'estuches':'unidades';
-  $('kpi').innerHTML=[...(bu.emb?[[nf(bu.u),'estuches por caja']]:[]),[nf(c.tot),`${bu.ks} por palet`],[nf(u),`${un} por palet`,!bu.emb],[`${c.caps} × ${c.pc}`,`capas × ${bu.ks}`,!!bu.emb],[nf(c.alt)+' mm','altura con palet'],[nf(c.kg+pal.t)+' kg','peso bruto con palet',!!bu.emb],...(bu.emb?[]:[[nf(c.ocu*100,1)+' %','superficie ocupada',1]])].map(k=>`<div${k[2]?' class="av"':''}><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  if(!cur){$('kpi').innerHTML='';$('why').textContent='';$('ped').textContent='';$('tP').textContent=$('tB').textContent='–';draw();return}
+  const c=cur,u=c.tot*bu.u,est=$('mEst').checked,un=UN[modo()];
+  $('kpi').innerHTML=[...(bu.emb?[[nf(bu.u),un+' por embalaje']]:[]),[nf(c.tot),`${bu.ks} por palet`],...(bu.rig?[]:[[nf(u),`${un} por palet`,modo()==='mEst'&&!bu.emb]]),[`${c.caps} × ${c.pc}`,`capas × ${bu.ks}`,!!bu.emb],[nf(c.alt)+' mm','altura con palet'],[nf(c.kg+pal.t)+' kg','peso bruto con palet',!!bu.emb],...(bu.emb?[]:[[nf(c.ocu*100,1)+' %','superficie ocupada',1]])].map(k=>`<div${k[2]?' class="av"':''}><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
   const top=c.tot-(c.caps-1)*c.pc;
   $('why').textContent={peso:'Limita la carga máxima',altura:'Limita la altura máxima',capas:'Limita el máximo de capas'}[c.lim]+(top<c.pc?`: la última capa lleva ${top} de ${c.pc} ${bu.ks}.`:'.')+(v('lP')>pal.max?` La carga indicada supera los ${nf(pal.max)} kg nominales del ${pal.n}.`:'');
-  const q=Math.floor(v('q')||0);let pt='Escribe una cantidad para calcular los palets.';
-  if(q>0){const k=Math.ceil(q/bu.u),f=Math.floor(k/c.tot),r=k%c.tot;pt=`${nf(k)} ${k===1?bu.k:bu.ks}: `+[f?`${nf(f)} ${f===1?'palet completo':'palets completos'}`:'',r?`${f?'1 palet':'un palet parcial'} con ${nf(r)} ${r===1?bu.k:bu.ks} (${Math.ceil(r/c.pc)} ${Math.ceil(r/c.pc)===1?'capa':'capas'})`:''].filter(Boolean).join(' y ')+'.'+(k*bu.u>q?` El último bulto va incompleto (${nf(q-(k-1)*bu.u)} ${un}).`:'')}
+  const q=Math.floor(v('q')||0);let pt='Escribe la cantidad total para calcular los palets.';$('tP').textContent=q>0?nf(Math.ceil(Math.ceil(q/bu.u)/c.tot)):'–';$('tPn').textContent=q>0&&Math.ceil(q/bu.u)<=c.tot?'palet':'palets';$('tB').textContent=q>0?nf(Math.ceil(q/bu.u)):'–';$('tBn').textContent=q>0&&q<=bu.u?bu.k:bu.ks;
+  if(q>0){const k=Math.ceil(q/bu.u),f=Math.floor(k/c.tot),r=k%c.tot;pt=`${nf(k)} ${k===1?bu.k:bu.ks} en `+[f?`${nf(f)} ${f===1?'palet completo':'palets completos'}`:'',r?`${f?'1 palet':'un palet parcial'} con ${nf(r)} ${r===1?bu.k:bu.ks} (${Math.ceil(r/c.pc)} ${Math.ceil(r/c.pc)===1?'capa':'capas'})`:''].filter(Boolean).join(' y ')+'.'+(k*bu.u>q?` El último bulto va incompleto (${nf(q-(k-1)*bu.u)} ${un}).`:'')}
   $('ped').textContent=pt;
   if($('vO').checked){const b0=sols.filter(x=>!x.ox&&!x.oy&&x.oi===c.oi).reduce((m,x)=>Math.max(m,x.pc),0);$('vN').textContent=`Esta colocación ${sob(c)}: ${c.pc} por capa`+(c.ox||c.oy?`, frente a ${b0} sin sobresalir.`:'.')+(c.fuera>1/3?' Hay cajas con más de un tercio en el aire: riesgo de vuelco o de que se hundan.':c.ox||c.oy?' Las cajas pierden resistencia al apilado; comprueba también el ancho de camión y estantería.':'')}
   const alt=$('rem').value==='1'&&!c.sim&&c.caps>1;
   $('pl').innerHTML=(alt?[['Capas impares',c.A],['Capas pares',c.R]]:[['Todas las capas',c.A]]).map(x=>`<div><p>${x[0]}</p>${planta(x[1],1)}</div>`).join('');
   $('plN').textContent=`La carga ocupa ${nf(c.fl)} × ${nf(c.fw)} mm, centrada sobre ${nf(pal.L)} × ${nf(pal.W)} mm${c.ox||c.oy?`: ${sob(c)}. La línea discontinua marca el borde del palet`:''}.`+($('rem').value==='1'&&c.sim&&c.caps>1?' Este mosaico es simétrico: al girarlo 180° queda igual y las capas no se traban. Refuerza con film, cantoneras o láminas antideslizantes.':'');
   $('sol').innerHTML=sols.slice(0,12).map((s,i)=>`<button data-i="${i}" aria-pressed="${s===c}">${planta(s.A)}<b>${nf(s.tot)} ${bu.ks}</b>${s.nm}<br>${s.caps} × ${s.pc}, ${s.ox||s.oy?sob(s):nf(s.ocu*100)+' % de superficie'}</button>`).join('');
-  const ee=est?estuche():null;ficha=[`FICHA DE PALETIZADO`,$('rn').value.trim()?`Referencia: ${$('rn').value.trim()}`:'',ee&&!ee.e?`Estuche: ${ee.tipo}, ${ee.mat} ${nf(ee.gr)} g/m², plegado ${nf(ee.L)} × ${nf(ee.W)} × ${nf(ee.t,2)} mm`:'',`Palet: ${pal.n} ${pal.L} × ${pal.W} × ${pal.H} mm`,`Bulto: ${bu.k}${bu.nom?' '+bu.nom:''}, ${nf(bu.L)} × ${nf(bu.W)} × ${nf(bu.H)} mm, ${nf(bu.p,2)} kg, ${nf(bu.u)} ${un}`,`Mosaico: ${c.nm}, ${alt?'capas alternas giradas 180°':'apilado en columna'}`,`${bu.ks} por capa: ${c.pc} | Capas: ${c.caps}`+(top<c.pc?` (última con ${top})`:''),`Voladizo: ${sob(c)}`,`Por palet: ${nf(c.tot)} ${bu.ks}, ${nf(u)} ${un}`,`Altura total: ${nf(c.alt)} mm | Peso bruto: ${nf(c.kg+pal.t)} kg`,q>0?`Pedido de ${nf(q)} ${un}: ${pt}`:''].filter(Boolean).join('\n');
+  const ee=est?estuche():null,rf=$('mFor').checked?RF:null;ficha=[`FICHA DE PALETIZADO`,$('rn').value.trim()?`Referencia: ${$('rn').value.trim()}`:'',ee&&!ee.e?`Estuche: ${ee.tipo}, ${ee.mat} ${nf(ee.gr)} g/m², plegado ${nf(ee.L)} × ${nf(ee.W)} × ${nf(ee.t,2)} mm`:'',rf?`Caja forrada: ${rf.tipo}, exterior ${mm3(rf.O)}, interior ${mm3(rf.I)}, compacto ${nf(rf.t,2)} mm, ${nf(rf.g)} g`:'',`Palet: ${pal.n} ${pal.L} × ${pal.W} × ${pal.H} mm`,`Bulto: ${bu.k}${bu.nom?' '+bu.nom:''}, ${nf(bu.L)} × ${nf(bu.W)} × ${nf(bu.H)} mm, ${nf(bu.p,2)} kg, ${nf(bu.u)} ${un}`,`Mosaico: ${c.nm}, ${alt?'capas alternas giradas 180°':'apilado en columna'}`,`${bu.ks} por capa: ${c.pc} | Capas: ${c.caps}`+(top<c.pc?` (última con ${top})`:''),`Voladizo: ${sob(c)}`,`Por palet: ${nf(c.tot)} ${bu.ks}, ${nf(u)} ${un}`,`Altura total: ${nf(c.alt)} mm | Peso bruto: ${nf(c.kg+pal.t)} kg`,q>0?`Pedido de ${nf(q)} ${un}: ${pt}`:''].filter(Boolean).join('\n');
   const r=$('vis');r.max=c.caps;r.value=Math.min(vis,c.caps);draw()}
 
 const cmT=x=>nf(x/10,1)+' cm',sob=c=>c.ox||c.oy?`sobresale ${cmT(c.ox)} en cada lado corto y ${cmT(c.oy)} en cada lado largo`:'no sobresale';
@@ -314,29 +448,34 @@ function draw(T){
   if(!cur){$('visT').textContent='Capas visibles';return}
   const n=Math.min(vis,cur.caps),dense=cur.pc>250;
   for(let i=0;i<n;i++){const z=H+i*(cur.h+cur.S);if(i&&cur.S)box([(L-cur.fl)/2,(W-cur.fw)/2,cur.fl,cur.fw],z-cur.S,cur.S,{t:'#fff',a:'#e5e5e5',b:'#d0d0d0'});
-    const rs=capa(i);capaB(rs,z,cur.h,colsT,dense?null:'#5a3a18',cur.key+(rs===cur.A?'A':'R'),i===cur.caps-1?cur.tot-i*cur.pc:1e9)}
+    const rs=capa(i);capaB(rs,z,cur.h,bu?.rig?colsR:colsT,dense?null:'#5a3a18',cur.key+(rs===cur.A?'A':'R'),i===cur.caps-1?cur.tot-i*cur.pc:1e9)}
   $('visT').textContent=`Capas visibles: ${n} de ${cur.caps}`}
 
 /* Herramientas avanzadas: solo se ocultan; sus valores siguen contando */
 let nAv=0;
-function avisa(){const e=$('mEst').checked;nAv=[...document.querySelectorAll('#ctl .av input,#ctl .av select,#ctl input.av')].filter(x=>IDS.includes(x.id)&&!/^(cM|cX|bP)$/.test(x.id)&&!x.closest('[hidden]')&&(x.type==='checkbox'?x.checked:x.value)!==DEF[x.id]).length;
+function avisa(){const e=$('mEst').checked;nAv=[...document.querySelectorAll('#ctl .av input,#ctl .av select,#ctl input.av')].filter(x=>IDS.includes(x.id)&&!/^(cM|cX|bP|rP)$/.test(x.id)&&!x.closest('[hidden]')&&(x.type==='checkbox'?x.checked:x.value)!==DEF[x.id]).length;
   $('advN').textContent=$('adv').checked?'Se muestran todos los ajustes.':nAv?`${nAv} ${nAv===1?'ajuste avanzado cambiado sigue':'ajustes avanzados cambiados siguen'} contando.`:'';}
 $('adv').onchange=()=>{document.body.classList.toggle('adv',$('adv').checked);store.set('paletizador.avanzado',$('adv').checked);calc()};
 $('adv').checked=store.get('paletizador.avanzado',false)===true;document.body.classList.toggle('adv',$('adv').checked);
 
 /* Envasado: caja abierta en 3D y llenado por puñados */
-const pc=$('pkC'),px=pc.getContext('2d'),NOM={plano:'Tumbados',largo:'De canto',pie:'De pie'};let az2=.62,pasos=[],filas=[],pf=0,raf=0,firma='';
+const pc=$('pkC'),px=pc.getContext('2d'),NOM={mix:'Combinada, varias direcciones',mixp:'Combinada, con base de tumbados',plano:'Tumbados',largo:'De canto',pie:'De pie'},NOR={mix:'Combinada, varias direcciones',mixp:'Combinada, con base de planas',plano:'Planas',largo:'De canto',pie:'De pie'};let az2=.62,pasos=[],filas=[],pf=0,raf=0,firma='';
 function envase(){cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Ver cómo se meten';$('pkB').hidden=!PK;if(!PK)return;const{ops,m,D,t,n}=PK;
-  $('pkO').innerHTML=Object.keys(NOM).map(k=>`<button data-k="${k}" aria-pressed="${m.ty===k}"${ops[k]?'':' disabled'}>${NOM[k]}<b>${ops[k]?nf(ops[k].n):'No caben'}</b></button>`).join('');
+  const NO=PK.rig?NOR:NOM;$('pkO').innerHTML=Object.keys(NO).filter(k=>k!=='mixp'||ops.mixp).map(k=>`<button data-k="${k}" aria-pressed="${m.ty===k}"${ops[k]?'':' disabled'}>${NO[k]}<b>${ops[k]?nf(ops[k].n):'No caben'}</b></button>`).join('');
   filas=[];pasos=[];
-  if(m.n&&n){for(let j=0;j<m.nb;j++)for(let i=0;i<m.na;i++)filas.push({i,j,n:0});
-    if(m.z===2)filas.forEach((f,k)=>f.n=Math.floor(n/m.r)+(k<n%m.r?1:0));else{let q=n;for(const f of filas){f.n=Math.min(m.c,q);q-=f.n}}
-    const h=Math.max(1,Math.min(5,Math.floor(48/m.r))),par=(f,k)=>Math.round(f.n*(k+1)/h)-Math.round(f.n*k/h);
-    if(m.z===2)for(let k=0;k<h;k++)filas.forEach((f,x)=>{if(par(f,k))pasos.push([x,par(f,k)])});else filas.forEach((f,x)=>{for(let k=0;k<h;k++)if(par(f,k))pasos.push([x,par(f,k)])})}
-  const fi=[m.ty,m.n,n,D].join();if(fi!==firma||pf>pasos.length)pf=pasos.length;firma=fi;$('pkS').max=pasos.length||1;
+  if(PK.rig&&m.n&&!m.it){m.it=[];for(let k=0;k<m.ca;k++)for(const q of m.rs)m.it.push({p:[q[0],q[1],k*(m.al+m.hu)],s:[q[2],q[3],m.al],ty:m.ty});ops[m.ty].it=m.it}
+  if(PK.rig){const h=Math.min(n,60);for(let k=0;k<h;k++)pasos.push([0,Math.round(n*(k+1)/h)-Math.round(n*k/h)])}
+  else if(m.n&&n){if(m.it)filas=m.it.map(f=>({...f,n:0}));else for(let j=0;j<m.nb;j++)for(let i=0;i<m.na;i++){const p=[0,0,0],s=[0,0,0];p[m.o[0]]=i*m.p;p[m.o[1]]=j*m.q;s[m.o[0]]=m.p;s[m.o[1]]=m.q;filas.push({p,s,z:m.z,c:m.c,ty:m.ty,n:0})}
+    if(!m.it&&m.z===2)filas.forEach((f,k)=>f.n=Math.floor(n/m.r)+(k<n%m.r?1:0));else{let q=n;for(const f of filas){f.n=Math.min(f.c,q);q-=f.n}}
+    const h=Math.max(1,Math.min(5,Math.floor(48/filas.length))),par=(f,k)=>Math.round(f.n*(k+1)/h)-Math.round(f.n*k/h);
+    if(!m.it&&m.z===2)for(let k=0;k<h;k++)filas.forEach((f,x)=>{if(par(f,k))pasos.push([x,par(f,k)])});else filas.forEach((f,x)=>{for(let k=0;k<h;k++)if(par(f,k))pasos.push([x,par(f,k)])})}
+  const fi=[modo(),m.ty,m.n,n,D].join();if(fi!==firma||pf>pasos.length)pf=pasos.length;firma=fi;$('pkS').max=pasos.length||1;
+  const cu=m.un&&`En total ${nf(m.n)} por espacio, ${m.me?(m.me>m.n?`${nf(m.me-m.n)} menos que sin esa base`:'las mismas que sin esa base'):(m.n>m.un.n?`${nf(m.n-m.un.n)} más`:'la misma cantidad')+' que '+(m.un.n?`todo ${(PK.rig?NOR:NOM)[m.un.ty].toLowerCase()}`:'en una sola posición')}.`,ig=m.igual?`Con estas medidas no he encontrado ninguna mezcla que admita más que todo ${(PK.rig?NOR:NOM)[m.igual].toLowerCase()}. `:'',oc=PK.O&&m.n?` Se aprovecha el ${nf(PK.n*PK.vu/(D[0]*D[1]*D[2])*100)} % del hueco.`:'';
+  if(m.un){$('pkN').textContent=`${resumen(PK.rig?m.it.slice(0,n).map(x=>[x.ty,1]):filas.filter(f=>f.n).map(f=>[f.ty,f.n]),PK.rig)}. ${cu}${oc}`;dPk();return}
+  if(PK.rig){const r=m.rs?.length,k=r&&Math.ceil(n/r);$('pkN').textContent=!m.n?'Con esta colocación no caben. Prueba otra de las de arriba u otro embalaje.':`${ig}${NOR[m.igual||m.ty]}: ${k} ${k===1?'capa':'capas'} de ${r}${n%r?`, la última con ${n%r}`:''}. ${{plano:'Apoyadas sobre la base, con la tapa hacia arriba.',largo:'Apoyadas sobre su lado largo, con la tapa mirando a un lado.',pie:'Apoyadas sobre su lado corto, con la tapa mirando a un lado.'}[m.igual||m.ty]}${oc}`;dPk();return}
   const ej=['a lo largo de la caja','a lo ancho de la caja','en vertical'],us=[0,0,0];if(m.n){us[m.z]=(m.z===2?Math.max(...filas.map(f=>f.n)):Math.min(m.c,n))*t;us[m.o[0]]=m.na*m.p;us[m.o[1]]=m.nb*m.q}
-  const usa=m.n?new Set(filas.filter(f=>f.n).map(f=>f.i+','+f.j)).size:0;
-  $('pkN').textContent=m.n?`${NOM[m.ty]}, en ${usa} ${usa===1?(m.z===2?'pila':'hilera'):(m.z===2?'pilas':'hileras')} de hasta ${nf(Math.max(...filas.map(f=>f.n)))}. El lado de ${nf(m.p)} mm va ${ej[m.o[0]]} y el de ${nf(m.q)} mm, ${ej[m.o[1]]}.`:'Con esta colocación no caben. Prueba otra de las de arriba u otra caja.';dPk()}
+  const usa=filas.filter(f=>f.n).length;
+  $('pkN').textContent=m.n?`${ig}${NOM[m.igual||m.ty]}, en ${usa} ${usa===1?(m.z===2?'pila':'hilera'):(m.z===2?'pilas':'hileras')} de hasta ${nf(Math.max(...filas.map(f=>f.n)))}. El lado de ${nf(m.p)} mm va ${ej[m.o[0]]} y el de ${nf(m.q)} mm, ${ej[m.o[1]]}.${oc}`:'Con esta colocación no caben. Prueba otra de las de arriba u otra caja.';dPk()}
 function dPk(T){
   if(!PK)return;const F=T?.foto?T:null,w=F?F.w:pc.clientWidth,h=F?F.h:pc.clientHeight,d=F?F.d:Math.min(2,devicePixelRatio||1);if(!w)return;pc.width=w*d;pc.height=h*d;px.setTransform(d,0,0,d,0,0);px.lineJoin='round';
   const{D,m,t}=PK,[L,W,H]=D,sE=.56,cE=.83,S=Math.sin(az2),C=Math.cos(az2),fl=Math.min(L,W)*.32,di=Math.hypot(L,W)+fl*1.3,s=Math.min((w-8)/di,(h-12)/(di*sE+H*cE)),cy=h/2+H*cE*s/2,sx=S>0,sy=C>0;
@@ -346,22 +485,24 @@ function dPk(T){
   const pared=(eje,p,f,st)=>pol(eje?[P(0,p,0),P(L,p,0),P(L,p,H),P(0,p,H)]:[P(p,0,0),P(p,W,0),P(p,W,H),P(p,0,H)],f,st);
   const sol=(eje,p,f)=>{const o=p?1:-1,q=fl*.75,z=H-fl*.35;pol(eje?[P(0,p,H),P(L,p,H),P(L-8,p+o*q,z),P(8,p+o*q,z)]:[P(p,0,H),P(p,W,H),P(p+o*q,W-8,z),P(p+o*q,8,z)],f,K)};
   px.lineWidth=1;pol([P(0,0,0),P(L,0,0),P(L,W,0),P(0,W,0)],'#b98a50',K);sol(0,X0,'#d3a263');sol(1,Y0,'#c9975a');pared(0,X0,'#c08d50',K);pared(1,Y0,'#cf9d5e',K);
-  if(m.n){const ps=Math.max(1,Math.ceil(4/(s*t))),k0=Math.floor(pf),fr=pf-k0,cu=filas.map(()=>0);for(let i=0;i<k0;i++)cu[pasos[i][0]]+=pasos[i][1];
-    const caja3=(f,a,b,dz,hot)=>{const lo=[0,0,0],hi=[0,0,0];lo[m.z]=a*t;hi[m.z]=b*t;lo[m.o[0]]=f.i*m.p;hi[m.o[0]]=(f.i+1)*m.p;lo[m.o[1]]=f.j*m.q;hi[m.o[1]]=(f.j+1)*m.q;lo[2]+=dz;hi[2]+=dz;
-      for(const e of[0,1,2])if(e!==m.z){lo[e]+=1;hi[e]-=1}return{lo,hi,hot,a,b,dz,j:m.z===2?0:f.j}};
-    const pin=q=>{const{lo,hi}=q,x=sx?hi[0]:lo[0],y=sy?hi[1]:lo[1],c=q.hot?['#ffb38f','#ff6a2b','#d9531a']:['#fffdf7','#e9e3d5','#cfc7b5'];
+  if(PK.rig){if(m.n){const k0=Math.floor(pf),fr=pf-k0,N=pasos.slice(0,k0).reduce((a,x)=>a+x[1],0),I=m.it,o=m['o'+sx+sy]??=enfila(I,sx,sy),K2='#4d1626',HOT={t:'#ffb38f',a:'#ff6a2b',b:'#d9531a'},cj=(q,dz,c)=>{const[a,b,z0]=q.p,z=z0+dz,h=z+q.s[2],a1=a+q.s[0],b1=b+q.s[1],x=sx?a1:a,y=sy?b1:b;pol([P(x,b,z),P(x,b1,z),P(x,b1,h),P(x,b,h)],c.b,K2);pol([P(a,y,z),P(a1,y,z),P(a1,y,h),P(a,y,h)],c.a,K2);pol([P(a,b,h),P(a1,b,h),P(a1,b1,h),P(a,b1,h)],c.t,K2)};
+    /* las que caen se intercalan justo antes de la primera que las tapa */
+    const dz=(1-fr)*H*1.05,ca=fr>0&&pasos[k0]?o.filter(i=>i>=N&&i<N+pasos[k0][1]).map(i=>({...I[i],p:[I[i].p[0],I[i].p[1],I[i].p[2]+dz]})):[];
+    for(const i of o)if(i<N){while(ca.length&&antes(ca[0],I[i],sx,sy))cj(ca.shift(),0,HOT);cj(I[i],0,m.un?TIN.rig[I[i].ty][1]:colsR)}ca.forEach(q=>cj(q,0,HOT))}}
+  else if(m.n){const ps=Math.max(1,Math.ceil(4/(s*t))),k0=Math.floor(pf),fr=pf-k0,cu=filas.map(()=>0);for(let i=0;i<k0;i++)cu[pasos[i][0]]+=pasos[i][1];
+    const caja3=(f,a,b,dz,hot)=>{const lo=f.p.slice(),hi=f.p.map((x,e)=>x+f.s[e]);lo[f.z]=f.p[f.z]+a*t;hi[f.z]=f.p[f.z]+b*t;lo[2]+=dz;hi[2]+=dz;
+      for(const e of[0,1,2])if(e!==f.z){lo[e]+=1;hi[e]-=1}return{lo,hi,hot,a,b,dz,z:f.z,b0:f.p[f.z],ty:f.ty,p:lo,s:hi.map((x,e)=>x-lo[e])}};
+    const pin=q=>{const{lo,hi}=q,x=sx?hi[0]:lo[0],y=sy?hi[1]:lo[1],c=q.hot?['#ffb38f','#ff6a2b','#d9531a']:m.un?TIN.est[q.ty][1]:['#fffdf7','#e9e3d5','#cfc7b5'];
       pol([P(x,lo[1],lo[2]),P(x,hi[1],lo[2]),P(x,hi[1],hi[2]),P(x,lo[1],hi[2])],c[2],K);pol([P(lo[0],y,lo[2]),P(hi[0],y,lo[2]),P(hi[0],y,hi[2]),P(lo[0],y,hi[2])],c[1],K);pol([P(lo[0],lo[1],hi[2]),P(hi[0],lo[1],hi[2]),P(hi[0],hi[1],hi[2]),P(lo[0],hi[1],hi[2])],c[0],K);
-      px.beginPath();for(let k=q.a+ps;k<q.b;k+=ps){const r=k*t+(m.z===2?q.dz:0);
-        if(m.z===0){lin(P(r,lo[1],hi[2]),P(r,hi[1],hi[2]));lin(P(r,y,lo[2]),P(r,y,hi[2]))}else if(m.z===1){lin(P(lo[0],r,hi[2]),P(hi[0],r,hi[2]));lin(P(x,r,lo[2]),P(x,r,hi[2]))}else{lin(P(x,lo[1],r),P(x,hi[1],r));lin(P(lo[0],y,r),P(hi[0],y,r))}}
+      px.beginPath();for(let k=q.a+ps;k<q.b;k+=ps){const r=q.b0+k*t+(q.z===2?q.dz:0);
+        if(q.z===0){lin(P(r,lo[1],hi[2]),P(r,hi[1],hi[2]));lin(P(r,y,lo[2]),P(r,y,hi[2]))}else if(q.z===1){lin(P(lo[0],r,hi[2]),P(hi[0],r,hi[2]));lin(P(x,r,lo[2]),P(x,r,hi[2]))}else{lin(P(x,lo[1],r),P(x,hi[1],r));lin(P(lo[0],y,r),P(hi[0],y,r))}}
       px.strokeStyle='#5a3a1870';px.lineWidth=.7;px.stroke();px.lineWidth=1};
     const B=filas.map((f,i)=>cu[i]?caja3(f,0,cu[i],0):null).filter(Boolean);
     if(fr>0&&pasos[k0]){const[i,c]=pasos[k0];B.push(caja3(filas[i],cu[i],cu[i]+c,(1-fr)*H*1.05,1))}
-    /* de lejos a cerca: primero nivel, luego separación en planta */
-    const E=.01,an=(a,b)=>{if(a.j!==b.j)return a.j<b.j;const ax=sx?a.hi[0]<=b.lo[0]+E:b.hi[0]<=a.lo[0]+E,ay=sy?a.hi[1]<=b.lo[1]+E:b.hi[1]<=a.lo[1]+E,bx=sx?b.hi[0]<=a.lo[0]+E:a.hi[0]<=b.lo[0]+E,by=sy?b.hi[1]<=a.lo[1]+E:a.hi[1]<=b.lo[1]+E;if(!ax&&!ay&&!bx&&!by)return a.hi[2]<=b.lo[2]+E;return(ax||ay)&&!(bx||by)};
-    const vi=new Set(),go=a=>{if(vi.has(a))return;vi.add(a);for(const b of B)if(!vi.has(b)&&an(b,a))go(b);pin(a)};B.forEach(go)}
+    for(const i of enfila(B,sx,sy))pin(B[i])}
   pared(0,X,'#dba86830',K);pared(1,Y,'#dba86830',K);sol(0,X,'#e2b173');sol(1,Y,'#ecc48a');
-  const den=pasos.slice(0,Math.floor(pf+.001)).reduce((a,x)=>a+x[1],0);$('pkS').value=Math.floor(pf+.001);$('pkT').textContent=`${nf(den)} de ${nf(PK.n)} estuches`}
-$('pkO').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;$('bP').value=k;calc();keep();$('pkO').querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})};
+  const den=pasos.slice(0,Math.floor(pf+.001)).reduce((a,x)=>a+x[1],0);$('pkS').value=Math.floor(pf+.001);$('pkT').textContent=`${nf(den)} de ${nf(PK.n)} ${UN[modo()]}`}
+$('pkO').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;$(modo()==='mFor'?'rP':'bP').value=k;calc();keep();$('pkO').querySelector(`[data-k=${k}]`)?.focus({preventScroll:true})};
 $('pkS').oninput=e=>{cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Ver cómo se meten';pf=+e.target.value;dPk()};
 $('pkP').onclick=()=>{if(raf){cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Seguir';return}if(!pasos.length)return;if(pf>=pasos.length)pf=0;
   if(matchMedia('(prefers-reduced-motion:reduce)').matches){pf=Math.min(pasos.length,Math.floor(pf)+1);dPk();return}
@@ -369,6 +510,38 @@ $('pkP').onclick=()=>{if(raf){cancelAnimationFrame(raf);raf=0;$('pkP').textConte
 let dx2=null;pc.onpointerdown=e=>{dx2=e.clientX;pc.setPointerCapture(e.pointerId)};pc.onpointermove=e=>{if(dx2===null)return;az2-=(e.clientX-dx2)*.01;dx2=e.clientX;dPk()};pc.onpointerup=pc.onpointercancel=()=>dx2=null;
 pc.onkeydown=e=>{const k={ArrowLeft:.15,ArrowRight:-.15}[e.key];if(k){e.preventDefault();az2+=k;dPk()}};
 const roP=new ResizeObserver(dPk);roP.observe(pc);
+
+/* Caja forrada en 3D: cada tablero es un prisma con su grosor, pintado de lejos a cerca */
+const rc=$('rfC'),rx=rc.getContext('2d');let az3=.6;
+function dRf(T){
+  const F=T?.foto?T:null,w=F?F.w:rc.clientWidth,h=F?F.h:rc.clientHeight,d=F?F.d:Math.min(2,devicePixelRatio||1);if(!w)return;rc.width=w*d;rc.height=h*d;if(!RF)return;rx.setTransform(d,0,0,d,0,0);rx.lineJoin='round';
+  const{Y,p,h:ho,I,O,ta,co,bl,ba}=RF,[X,W,Z]=O,H=I[2],k=(F?60:+$('rfS').value)/100,S=Math.sin(az3),C=Math.cos(az3),sE=.5,cE=.866,sx=S>0,sy=C>0;
+  /* lo que abulta la caja abierta del todo, para que la escala no salte al abrir */
+  const ex={tf:[0,0,H+p+Z*.5+ta],aro:[0,0,Z*1.5+co*.5],lib:[0,0,Z+W],caj:[X*.65,0,Z]}[Y],di=Math.hypot(X+ex[0],W),s=Math.min((w-20)/di,(h-20)/(di*sE+ex[2]*cE)),dx=sx?1:-1,cX=X/2+dx*ex[0]/2,oy=h/2+ex[2]*cE*s/2;
+  const P=([x,y,z])=>{x-=cX;y-=W/2;return[w/2+(x*C-y*S)*s,oy+((x*S+y*C)*sE-z*cE)*s]};
+  const luz=(n,c)=>{const f=Math.min(1.15,.62+.5*Math.max(0,n[2])+.26*Math.abs(n[1])+.06*Math.abs(n[0]));return`rgb(${c.map(v=>Math.min(255,Math.round(v*f))).join()})`};
+  /* q: 8 esquinas; base 0-3 en sentido antihorario visto desde arriba, techo 4-7 */
+  const pr=(q,c)=>{for(const f of[[3,2,1,0],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]]){const a=f.map(i=>P(q[i]));let ar=0;a.forEach((u,i)=>{const z=a[(i+1)%4];ar+=u[0]*z[1]-z[0]*u[1]});if(ar<=.02)continue;
+      const u=[0,1,2].map(i=>q[f[1]][i]-q[f[0]][i]),z=[0,1,2].map(i=>q[f[2]][i]-q[f[1]][i]),n=[u[1]*z[2]-u[2]*z[1],u[2]*z[0]-u[0]*z[2],u[0]*z[1]-u[1]*z[0]],l=Math.hypot(...n)||1;
+      rx.beginPath();a.forEach((b,i)=>i?rx.lineTo(...b):rx.moveTo(...b));rx.closePath();rx.fillStyle=rx.strokeStyle=luz(n.map(b=>b/l),c);rx.fill();rx.strokeStyle='#3d101d';rx.lineWidth=.8;rx.stroke()}};
+  const bx=(x,y,z,l,a,t,c)=>pr([[x,y,z],[x+l,y,z],[x+l,y+a,z],[x,y+a,z],[x,y,z+t],[x+l,y,z+t],[x+l,y+a,z+t],[x,y+a,z+t]],c);
+  const EX=[190,82,106],IN=[240,226,205];
+  /* paredes lejanas y cercanas de una bandeja; dentro se pinta el forro claro */
+  const par=(x,y,z,l,a,t,g,c,cerca)=>{const lx=sx!==cerca?x:x+l-g,ly=sy!==cerca?y:y+a-g;if(cerca){bx(lx,y,z,g,a,t,c);bx(x,ly,z,l,g,t,c)}else{bx(lx,y,z,g,a,t,c);bx(x,ly,z,l,g,t,c);
+      const xx=sx?x+g:x+l-g,yy=sy?y+g:y+a-g;for(const[q,f]of[[[[xx,y+g,z],[xx,y+a-g,z],[xx,y+a-g,z+t],[xx,y+g,z+t]],.86],[[[x+g,yy,z],[x+l-g,yy,z],[x+l-g,yy,z+t],[x+g,yy,z+t]],.94]]){rx.beginPath();q.map(P).forEach((b,i)=>i?rx.lineTo(...b):rx.moveTo(...b));rx.closePath();rx.fillStyle=`rgb(${IN.map(v=>Math.round(v*f)).join()})`;rx.fill();rx.strokeStyle='#3d101d';rx.stroke()}}};
+  const ban=(x,y,z,l,a,t,dentro)=>{bx(x,y,z,l,a,p,IN);par(x,y,z+p,l,a,t-p,p,EX,false);dentro?.();par(x,y,z+p,l,a,t-p,p,EX,true);};
+  const suelo=(x,y,l,a)=>{rx.beginPath();[[x-4,y-4,0],[x+l+4,y-4,0],[x+l+4,y+a+4,0],[x-4,y+a+4,0]].map(P).forEach((b,i)=>i?rx.lineTo(...b):rx.moveTo(...b));rx.closePath();rx.fillStyle='#00000040';rx.fill()};
+  if(Y==='tf'){const m=p+ho;suelo(m,m,bl,ba);ban(m,m,0,bl,ba,H+p);bx(0,0,Z-ta+k*(ta+Z*.5),X,W,ta,EX)}
+  else if(Y==='aro'){const zb=Z-ta;suelo(0,0,X,W);ban(0,0,0,X,W,zb,()=>{par(p,p,p,X-2*p,W-2*p,co,p,IN,false);par(p,p,p,X-2*p,W-2*p,co,p,IN,true)});
+    bx(0,0,zb+k*(co+p-zb+Z*.4),X,W,ta,EX)}
+  else if(Y==='caj'){const o=k*X*.65*dx,cz=p,cy=p+ho,x0=sx?p:0;suelo(Math.min(0,o),0,X+Math.abs(o),W);const fon=()=>bx(sx?0:X-p,p,p,p,W-2*p,Z-2*p,EX);bx(0,0,0,X,W,p,EX);bx(0,sy?0:W-p,p,X,p,Z-2*p,EX);fon();ban(x0+o,cy,cz,bl,ba,H+p);bx(0,sy?W-p:0,p,X,p,Z-2*p,EX);bx(0,0,Z-p,X,W,p,EX)}
+  else{const an=k*1.75,ca=Math.cos(an),si=Math.sin(an),zt=Z-p,gi=(y,z)=>[y*ca-z*si,zt+y*si+z*ca],pz=(y0,z0,y1,z1,c)=>{const e=[[y0,z0],[y1,z0],[y1,z1],[y0,z1]].map(q=>gi(...q));pr([[0,...e[0]],[X,...e[0]],[X,...e[1]],[0,...e[1]],[0,...e[3]],[X,...e[3]],[X,...e[2]],[0,...e[2]]],c)};
+    /* cubierta: tapa con solapa de imán delante, gira sobre el lomo */
+    const tapa=()=>{const A=()=>pz(0,0,W,p,EX),B=()=>pz(W-p,-(Z-2*p),W,0,EX);if(sy===(an<1.57)){A();B()}else{B();A()}},lomo=()=>bx(0,0,p,X,p,Z-2*p,EX);
+    suelo(0,0,X,W);bx(0,0,0,X,W,p,EX);if(sy)lomo();if(sy&&an>1.45)tapa();ban(ho,p,p,bl,ba,H+p);if(!sy)lomo();if(!(sy&&an>1.45))tapa()}}
+$('rfS').oninput=dRf;let dx3=null;rc.onpointerdown=e=>{dx3=e.clientX;rc.setPointerCapture(e.pointerId)};rc.onpointermove=e=>{if(dx3===null)return;az3-=(e.clientX-dx3)*.01;dx3=e.clientX;dRf()};rc.onpointerup=rc.onpointercancel=()=>dx3=null;
+rc.onkeydown=e=>{const k={ArrowLeft:.15,ArrowRight:-.15}[e.key];if(k){e.preventDefault();az3+=k;dRf()}};
+const roR=new ResizeObserver(dRf);roR.observe(rc);
 
 /* Hoja de paletizado en PDF: escritor propio, A4, medidas en mm */
 const mt=document.createElement('canvas').getContext('2d');
@@ -394,29 +567,31 @@ function foto(c,f,w,h){f({foto:1,w,h,d:3});const k=document.createElement('canva
 async function fotoSvg(e){const b=e.viewBox.baseVal,k=1000/b.width,q=e.cloneNode(true),f=getComputedStyle(e).getPropertyValue('--f');q.setAttribute('xmlns','http://www.w3.org/2000/svg');q.setAttribute('width',b.width*k);q.setAttribute('height',b.height*k);q.removeAttribute('style');q.querySelectorAll('text').forEach(t=>t.setAttribute('style',`font:600 ${f} Helvetica,Arial,sans-serif;fill:#2e1c08;text-anchor:middle`));
   const i=new Image();i.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(q));await i.decode();const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);return c}
 async function hoja(){
-  const c=cur,est=$('mEst').checked,ee=est?estuche():null,en=!!(bu.emb&&PK&&PK.n),un=est?'estuches':'unidades',alt=$('rem').value==='1'&&!c.sim&&c.caps>1,top=c.tot-(c.caps-1)*c.pc,ref=$('rn').value.trim(),Dd=new Date(),fe=Dd.toLocaleDateString('es-ES'),D=Pdf(),M=14,AW=182,gr='#50666a',tq='#0f5c63';let y;
+  const c=cur,est=$('mEst').checked,ee=est?estuche():null,en=!!(bu.emb&&PK&&PK.n),fo=$('mFor').checked,rf=fo?RF:null,un=UN[modo()],uc=fo?'forradas':un,alt=$('rem').value==='1'&&!c.sim&&c.caps>1,top=c.tot-(c.caps-1)*c.pc,ref=$('rn').value.trim(),Dd=new Date(),fe=Dd.toLocaleDateString('es-ES'),D=Pdf(),M=14,AW=182,gr='#50666a',tq='#0f5c63';let y;
   const mm=(...x)=>x.map(k=>nf(k,1)).join(' × ')+' mm',nueva=()=>{D.pag();y=16},cabe=h=>{if(y+h>284)nueva()},tit=(t,h=20)=>{cabe(h+10);D.txt(t,M,y+4,13,1,tq);y+=9},pie=(t,x,yy,w)=>D.txt(parte(t,9,1,w)[0],x,yy,9,1);
-  D.pag();D.rec(0,0,210,27,tq);D.txt('Hoja de paletizado',M,13,20,1,'#ffffff');D.txt(parte(ref||(est?'Estuches plegados':bu.nom||'Cajas'),11,0,130)[0],M,20.5,11,0,'#ffffff');D.txt(fe,196-anch(fe,11),20.5,11,0,'#ffffff');y=34;
-  const kp=[[nf(c.tot),`${bu.ks} por palet`],[nf(c.tot*bu.u),`${un} por palet`],[`${c.caps} × ${c.pc}`,`capas × ${bu.ks}`],[nf(c.alt)+' mm','altura con palet'],[nf(c.kg+pal.t)+' kg','peso con palet']];if(est)kp.unshift([nf(bu.u),`${un} por ${bu.k}`]);
-  kp.forEach((k,i)=>{const x=M+i*AW/kp.length;D.txt(k[0],x,y+5,kp.length>5?14:16,1);D.txt(k[1],x,y+10,8.5,0,gr)});y+=17;
+  D.pag();D.rec(0,0,210,27,tq);D.txt('Hoja de paletizado',M,13,20,1,'#ffffff');D.txt(parte(ref||(fo?'Cajas forradas':est?'Estuches plegados':bu.nom||'Embalajes'),11,0,130)[0],M,20.5,11,0,'#ffffff');D.txt(fe,196-anch(fe,11),20.5,11,0,'#ffffff');y=34;
+  const bs=bu.rig?'forradas':bu.ks,kp=[[nf(c.tot),`${bs} por palet`],...(bu.rig?[]:[[nf(c.tot*bu.u),`${uc} por palet`]]),[`${c.caps} × ${c.pc}`,`capas × ${bs}`],[nf(c.alt)+' mm','altura con palet'],[nf(c.kg+pal.t)+' kg','peso con palet']];if(est||en)kp.unshift([nf(bu.u),`${uc} por ${bu.k}`]);
+  kp.forEach((k,i)=>{const x=M+i*AW/kp.length;D.txt(k[0],x,y+5,kp.length>5?14:16,1);D.txt(k[1],x,y+10,kp.length>5?7.5:8.5,0,gr)});y+=17;
   /* palet */
-  tit(`${est&&!en?'Fajos':'Cajas'} en el palet`,en?86:100);
+  tit(`${bu.ks[0].toUpperCase()+bu.ks.slice(1)} en el palet`,en?86:100);
   const v0=vis,a0=az,hp=en?84:112,wp=100;vis=1e9;az=.62;let k=foto(cv,draw,wp*4,hp*4);vis=v0;az=a0;draw();D.img(k,M,y,wp,hp);
   const pls=alt?[['Capas impares',c.A],['Capas pares',c.R]]:[['Todas las capas',c.A]],px0=M+wp+6,pw=AW-wp-6,cl=(hp-(pls.length-1)*4)/pls.length;
   pls.forEach(([t,rs],i)=>{const yy=y+i*(cl+4),x0=Math.min(0,...rs.map(q=>q[0])),y0=Math.min(0,...rs.map(q=>q[1])),x1=Math.max(pal.L,...rs.map(q=>q[0]+q[2])),y1=Math.max(pal.W,...rs.map(q=>q[1]+q[3])),e=Math.min(pw/(x1-x0),(cl-6)/(y1-y0)),ox=px0-x0*e,oy=yy+6-y0*e;
-    pie(`${t}: ${rs.length} ${bu.ks}`,px0,yy+3.5,pw);D.rec(ox,oy,pal.L*e,pal.W*e,'#a08a5b');for(const q of rs)D.rec(ox+q[0]*e,oy+q[1]*e,q[2]*e,q[3]*e,q[2]>=q[3]?'#dba868':'#f0cf9c','#4a2f12',rs.length>150?.08:.2);if(c.ox||c.oy)D.rec(ox,oy,pal.L*e,pal.W*e,null,tq,.6)});
+    pie(`${t}: ${rs.length} ${bu.ks}`,px0,yy+3.5,pw);D.rec(ox,oy,pal.L*e,pal.W*e,'#a08a5b');for(const q of rs)D.rec(ox+q[0]*e,oy+q[1]*e,q[2]*e,q[3]*e,tono()[q[2]>=q[3]?0:1],'#4a2f12',rs.length>150?.08:.2);if(c.ox||c.oy)D.rec(ox,oy,pal.L*e,pal.W*e,null,tq,.6)});
   y+=hp+6;
   /* envasado */
-  if(en){cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Ver cómo se meten';tit(`Estuches en la caja: ${NOM[PK.m.ty].toLowerCase()}`,92);const p0=pf,z0=az2,wi=88,hi=74,N=pasos.length,md=Math.max(1,Math.floor(N/2));az2=.62;
+  if(en){cancelAnimationFrame(raf);raf=0;$('pkP').textContent='Ver cómo se meten';tit(`${un[0].toUpperCase()+un.slice(1)} en el embalaje: ${(PK.m.un?'combinación de posiciones':(fo?NOR:NOM)[PK.m.igual||PK.m.ty].toLowerCase())}`,92);const p0=pf,z0=az2,wi=88,hi=74,N=pasos.length,md=Math.max(1,Math.floor(N/2));az2=.62;
     [[N>1?md:N,'Durante el llenado'],[N,'Caja llena']].slice(N>1?0:1).forEach(([q,t],i)=>{pf=q;const kk=foto(pc,dPk,wi*4,hi*4),x=M+i*(AW-wi);pie(`${t}: ${$('pkT').textContent}`,x,y+3,wi);D.img(kk,x,y+5.5,wi,hi)});pf=p0;az2=z0;dPk();y+=hi+10;
     for(const l of parte($('pkN').textContent,10,0,AW)){D.txt(l,M,y+2,10);y+=4.8}y+=4}
   /* datos */
   const tabla=(t,fs,ex=0)=>{fs=fs.filter(f=>f&&f[1]);cabe(12+ex+fs.reduce((a,f)=>a+parte(f[1],10,0,AW-56).length*4.8+1.7,0));tit(t,0);for(const[a,b]of fs){const ls=parte(b,10,0,AW-56);cabe(ls.length*4.8+2.5);D.txt(a,M,y+3.5,10,0,gr);ls.forEach((l,i)=>D.txt(l,M+56,y+3.5+i*4.8,10,0));y+=ls.length*4.8+1.1;D.rec(M,y-.5,AW,.1,'#c9d3d2');y+=.5}y+=4};
-  const q=Math.floor(v('q')||0);if(q>0)tabla('Pedido',[['Cantidad',`${nf(q)} ${un}`],['Reparto',$('ped').textContent]]);
-  if(en)nueva();
+  const q=Math.floor(v('q')||0);if(q>0)tabla('Pedido',[['Cantidad total',`${nf(q)} ${un}`],['Reparto',$('ped').textContent]]);
+  if(en&&D.n<2)nueva();
+  if(en&&PK.m.un&&pasos.length>5){tit('Orden de llenado',112);const p0=pf,z0=az2,wi=58,hi=48,N=pasos.length;az2=.62;for(let i=0;i<6;i++){pf=Math.round(N*(i+1)/6);const kk=foto(pc,dPk,wi*4,hi*4),x=M+(i%3)*(wi+4),yy=y+(i/3|0)*(hi+8);pie(`${i+1}. ${$('pkT').textContent}`,x,yy+3,wi);D.img(kk,x,yy+4.5,wi,hi)}pf=p0;az2=z0;dPk();y+=2*(hi+8)+3}
   if(ee&&!ee.e){const z=ee.z;tabla('Estuche',[['Tipo',ee.tipo],z&&['Frente × fondo × alto',mm(z.A,z.B,z.H)],['Material',`${ee.mat}, ${nf(ee.gr)} g/m², ${nf(ee.K)} µm`],['Medida plegado',mm(ee.L,ee.W)],['Grosor',`${nf(ee.t,2)} mm por estuche, ${nf(ee.t*100)} mm cada 100${ee.mt?' (medido)':' (calculado)'}`],['Peso',`${nf(ee.g,1)} g por estuche`],['Apilado',ee.alt?'Contrapeados, alternando el sentido':'Todos en el mismo sentido']],z?46:0);
     const sv=z?[...$('des').querySelectorAll('svg')]:[];if(sv.length){const fs=[];for(const e of sv)fs.push(await fotoSvg(e));const w=(AW-8)/2,h=36;cabe(h+6);fs.forEach((f,i)=>{const e=Math.min(w/f.width,h/f.height);D.txt(sv[i].previousElementSibling.textContent,M+i*(w+8),y+2,9,1);D.img(f,M+i*(w+8),y+4,f.width*e,f.height*e)});y+=h+8}}
-  tabla(bu.k==='caja'?'Caja':'Fajo',[['Referencia',bu.nom],['Medida exterior',mm(bu.L,bu.W,bu.H)],en&&['Medida interior',`${PK.D.map(x=>nf(x,1)).join(' × ')} mm`],['Contenido',`${nf(bu.u)} ${un}`],['Peso bruto',`${nf(bu.p,2)} kg`],en&&['Observación',$('emb').textContent]]);
+  if(rf){cabe(66);const y0=y+9;tabla('Caja forrada',[['Modelo',rf.tipo],['Medida interior',mm3(rf.I)],['Medida exterior',`${mm3(rf.O)}, cerrada`],['Cartón compacto',`${nf(rf.t,2)} mm, unos ${nf(rf.t*rf.de)} g/m²`],['Papel de forro',`${nf(rf.fg)} g/m²`],rf.ta&&['Alto de la tapa',mm(rf.ta)],['Peso vacía',`${nf(rf.vac)} g${rf.med?'':' (calculado)'}`],rf.cont&&['Peso con contenido',`${nf(rf.g)} g`]]);const y1=y;const a0=az3;az3=.6;const kk=foto(rc,dRf,320,220);az3=a0;dRf();D.img(kk,M+AW-58,y0,58,39.9);y=Math.max(y1,y0+45)}
+  if(!bu.rig)tabla(bu.k==='fajo'?'Fajo':'Embalaje',[['Referencia',bu.nom],['Medida exterior',mm(bu.L,bu.W,bu.H)],en&&['Medida interior',`${PK.D.map(x=>nf(x,1)).join(' × ')} mm`],['Contenido',`${nf(bu.u)} ${un}`],['Peso bruto',`${nf(bu.p,2)} kg`],en&&['Observación',$('emb').textContent]]);
   tabla('Palet',[['Tipo',`${pal.n}, ${mm(pal.L,pal.W,pal.H)}, ${nf(pal.t,1)} kg`],['Colocación',`${c.nm}: ${c.pc} ${bu.ks} por capa`],['Capas',`${c.caps}${top<c.pc?`, la última con ${top} ${bu.ks}`:''}`],['Apilado',alt?'Capas alternas giradas 180°':'En columna, todas las capas iguales'],c.S&&['Lámina entre capas',`${nf(c.S,1)} mm`],['Medida de la carga',mm(c.fl,c.fw)],['Voladizo',sob(c)[0].toUpperCase()+sob(c).slice(1)],['Superficie ocupada',nf(c.ocu*100,1)+' %'],['Altura total',`${nf(c.alt)} mm, máximo fijado ${nf(v('lH'))} mm`],['Peso',`${nf(c.kg,1)} kg de carga, ${nf(c.kg+pal.t,1)} kg con palet; máximo fijado ${nf(v('lP'))} kg`],['Límite',$('why').textContent]]);
   tit('Observaciones',18);D.rec(M,y,AW,14,null,'#c9d3d2');y+=17;
   const av=(c.ox||c.oy?'Las cajas sobresalen del palet y pierden resistencia al apilado. ':'')+(c.fuera>1/3?'Hay cajas con más de un tercio en el aire. ':'')+'Cálculo geométrico y de peso. No comprueba la resistencia al apilado ni la estabilidad en transporte.';for(const l of parte(av,9,0,AW)){cabe(5);D.txt(l,M,y+2,9,0,gr);y+=4.4}
@@ -507,14 +682,16 @@ function piezas(d,nom){const o=[],pj=d.pj||{},mats=pj.materials||[],cs=contornos
   o.sort((a,b)=>(a.pla&&!a.L?1:0)-(b.pla&&!b.L?1:0));o.nom=(F.nombre||[F.cliente,F.articulo].filter(Boolean).join(' ')||nom).replace(/\.(dxf|sago|json|zip)$/i,'').slice(0,60);return o}
 const R1=x=>Math.round(x*10)/10;
 function muestra(){const z=SG[+$('sP').value];if(!z)return;$('sI').textContent=[z.L?`${nf(z.L,1)} × ${nf(z.A,1)} × ${nf(z.P,1)} mm`:'',z.w?`desarrollo ${nf(z.w,1)} × ${nf(z.h,1)} mm`:'',z.m?`${z.m.name}, ${nf(z.m.t,2)} mm`:'sin cartón asignado'].filter(Boolean).join(' · ')+(z.dt?`. Tipo detectado: ${[...$('eY').options].find(x=>x.value===z.y).text}. Compruébalo.`:'.');
-  const ac=[[z.y,'Usar como estuche plegado',aEst],[z.cj&&!z.y,'Usar como caja montada',aCaja],[z.pla,'Usar como plancha sin montar',aPla]].filter(x=>x[0]),usa=(x,i)=>{const av=x[2](z);if(SG.nom)$('rn').value=SG.nom;selK=null;calc();keep();$('sM').textContent=(SG.pre||'')+av;[...$('sB').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))};
+  const ac=[[/^(FOR|ARO)$/.test(z.k)&&z.L,'Usar como caja forrada',aFor],[z.y,'Usar como estuche plegado',aEst],[z.cj&&!z.y,'Usar como embalaje montado',aCaja],[z.pla,'Usar como plancha sin montar',aPla]].filter(x=>x[0]),usa=(x,i)=>{const av=x[2](z);if(SG.nom)$('rn').value=SG.nom;selK=null;calc();keep();$('sM').textContent=(SG.pre||'')+av;[...$('sB').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j))};
   $('sB').replaceChildren(...ac.map((x,i)=>{const b=document.createElement('button');b.textContent=x[1];b.onclick=()=>usa(x,i);return b}));if(ac.length)usa(ac[0],0)}
 function pmat(m){if(!m){$('eK').value=''}if(!m)return' El dibujo no indica el cartón: elige el material.';const t=m.t*1000,g=/(\d{3})\s*g/i.exec(m.name||''),fol=/cartoncillo|folding/i.test(m.fam+m.name+m.id),k=fol?(/^(gc1|gc2|gz|gkv|sub|gd2|gt2)$/.test($('eM').value)?$('eM').value:'gc2'):m.id==='canalE'?'me':m.id==='micro'?'mf':m.fam==='Paño'?'est':'otro',M=MAT[k];
   $('eM').value=k;$('eK').value=Math.round(t);$('eS').value='';$('eG').value=g?g[1]:M.k?M.d:Math.round(t/M.b/10)*10;return fol?` Espesor de SagoCAD: ${nf(t)} µm. Confirma el tipo (${M.n}) y el gramaje.`:` Espesor de SagoCAD: ${nf(t)} µm. Confirma el gramaje.`}
 function aEst(z){$('mEst').checked=true;$('eY').value=z.y;$('nA').value=R1(z.L);$('nB').value=R1(z.A);$('nH').value=R1(z.P);$('nT').value=z.y==='faj'?'':z.tu;$('nD').value='';$('nF').value=z.pf>0?z.pf:'';$('nP').value=z.GT>0?R1(z.GT):'';for(const i of['eT','eP','bN'])$(i).value='';return'Estuche cargado en Estuches plegados.'+pmat(z.m)}
 function aPla(z){$('mEst').checked=true;$('eY').value='ppl';$('eL').value=R1(Math.max(z.w,z.h));$('eW').value=R1(Math.min(z.w,z.h));for(const i of['eT','eP','bN'])$(i).value='';return(z.L?'':'No he reconocido los cuatro paneles. ')+'Plancha cargada. El peso cuenta el rectángulo completo, así que es un máximo.'+pmat(z.m)}
 function aCaja(z){const t=z.m?.t||0,ap=z.k==='B1'||!z.k;$('mCaja').checked=true;$('cC').value='';const O=ap?[z.L+t,z.A+t,z.P+4*t]:[z.L+2*t,z.A+2*t,z.P+2*t];['cL','cW','cH'].forEach((i,j)=>$(i).value=Math.ceil(O[j]-.01));if(t){$('cM').value='x';$('cX').value=t}
-  return`Caja cargada en Cajas. ${t?`He sumado el cartón de ${nf(t,1)} mm para estimar el exterior: compruébalo con una caja montada.`:'No consta el grosor: he puesto las medidas del dibujo sin sumar cartón.'} Falta el peso y las unidades.`}
+  return`Caja cargada en Embalajes. ${t?`He sumado el cartón de ${nf(t,1)} mm para estimar el exterior: compruébalo con una caja montada.`:'No consta el grosor: he puesto las medidas del dibujo sin sumar cartón.'} Falta el peso y las unidades.`}
+function aFor(z){const t=z.m?.t||0,k=t?Math.min(3,Math.max(1,Math.round(t*4)/4)):0;$('mFor').checked=true;$('rY').value=z.k==='ARO'?'aro':'tf';$('rL').value=R1(z.L);$('rA').value=R1(z.A);$('rH').value=R1(z.P);$('rE').value='i';for(const i of['rK','rG','rW','rN'])$(i).value='';if(k)$('rT').value=String(k);
+  return'Caja cargada en Cajas forradas, con las medidas como interiores.'+(!k?' El dibujo no indica el cartón: elige el grosor.':Math.abs(k-t)>.01?` SagoCAD indica ${nf(t,2)} mm; he puesto el grosor más cercano, ${nf(k,2)} mm.`:` Cartón compacto de ${nf(k,2)} mm.`)}
 async function abre(f){try{$('sR').hidden=true;$('sM').textContent='Leyendo…';const u=new Uint8Array(await f.arrayBuffer());let nm=f.name,t;if(u[0]===0x50&&u[1]===0x4b)[nm,t]=await leeZip(u);else{const ini=String.fromCharCode(...u.subarray(0,22));if(/^AC10\d\d/.test(ini))throw Error('Es un DWG, no un DXF. Guárdalo como DXF y vuelve a abrirlo.');if(/^%PDF/.test(ini))throw Error('Es un PDF. Aquí hace falta el DXF.');if(/^AutoCAD Binary/.test(ini))throw Error('Es un DXF binario. Guárdalo como DXF de texto (ASCII).');
       t=new TextDecoder(u[0]===0xff&&u[1]===0xfe?'utf-16le':u[0]===0xfe&&u[1]===0xff?'utf-16be':'utf-8').decode(u)}
     const d=leeDxf(t);if(d.en.length>60000)throw Error('El dibujo es demasiado grande. Guarda solo la pieza que quieras paletizar.');SG=piezas(d,nm);if(!SG.length)throw Error(d.tot?`El DXF tiene ${nf(d.tot)} objetos, pero ninguno forma una pieza que pueda medir. Capas: ${(d.capas||[]).slice(0,8).join(', ')||'ninguna'}.`:'El DXF está vacío: no contiene líneas.');
@@ -528,9 +705,9 @@ const pRefs=()=>{$('refs').replaceChildren(...refs.map((r,i)=>{const d=document.
 const est=()=>({s:get(),k:selK}),keep=()=>store.set('paletizador.estado',est());
 $('rs').onclick=()=>{const n=$('rn').value.trim();if(!n){$('rmsg').textContent='Escribe un nombre para guardarla.';$('rn').focus();return}
   const o={n,...est()},i=refs.findIndex(r=>r.n===n);i<0?refs.push(o):refs[i]=o;$('rmsg').textContent=store.set('paletizador.refs',refs)?`Guardada «${n}» en este navegador.`:'Este navegador no permite guardar; se perderá al cerrar.';pRefs()};
-let tm;$('ctl').addEventListener('input',e=>{if(/^(rn|sF|sP|adv|pkS)$/.test(e.target.id))return;if(/^(cC|kE|kS|kD)$/.test(e.target.id))rellena();if(/^(cL|cW|cH|cM)$/.test(e.target.id))$('cC').value='';if(e.target.id==='eM'){$('eG').value=MAT[$('eM').value].d;$('eK').value=$('eS').value=''}clearTimeout(tm);tm=setTimeout(()=>{calc();keep()},130)});
+let tm;for(const z of['top','ctl'])$(z).addEventListener('input',e=>{if(e.target.name==='modo')selK=null;if(/^(rn|sF|sP|adv|pkS|rfS)$/.test(e.target.id))return;if(/^(cC|kE|kS|kD)$/.test(e.target.id))rellena();if(/^(cL|cW|cH|cM)$/.test(e.target.id))$('cC').value='';if(e.target.id==='eM'){$('eG').value=MAT[$('eM').value].d;$('eK').value=$('eS').value=''}clearTimeout(tm);tm=setTimeout(()=>{calc();keep()},130)});
 $('sol').onclick=e=>{const b=e.target.closest('button');if(b){cur=sols[+b.dataset.i];selK=cur.key;vis=1e9;pinta();keep();$('sol').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}};
-$('reset').onclick=()=>{put(DEF);selK=null;calc();keep()};
+$('reset').onclick=()=>{const m=modo();put(DEF);$(m).checked=true;selK=null;calc();keep()};
 $('vis').oninput=e=>{vis=+e.target.value;draw()};
 $('rot').onclick=()=>{az+=Math.PI/2;draw()};
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText(ficha);$('cm').textContent='Ficha copiada'}catch{$('cm').textContent='No se pudo copiar'}setTimeout(()=>$('cm').textContent='',2500)};
